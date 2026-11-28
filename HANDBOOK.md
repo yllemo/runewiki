@@ -862,8 +862,8 @@ Standardtemats mörka palett använder svarta och neutralt grå ytor, ljus text 
 Fyllda accentknappar har mörk text, statusfärgerna är ljusare och formulärfält
 har tydligare kanter. Tangentbordsfokus får en synlig markering. Ljust tema
 behåller sin befintliga palett. Interna och externa länkar i mörkt tema använder
-samma kontrastanpassade färg. Länkar i löptext har fet stil som extra
-visuell markering och saknar permanent understrykning; vid hovring används
+samma kontrastanpassade färg. Länkar ärver textens vikt och
+saknar permanent understrykning; vid hovring används
 samma understrykning som i ljust tema. Egna länkfärger
 för ljust tema ersätts i mörkt tema för att behålla läsbarheten.
 

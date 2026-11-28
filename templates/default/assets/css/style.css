@@ -1889,7 +1889,6 @@ button.tag-pick-btn:hover { background: var(--accent-hover); }
 [data-theme="dark"] :is(.btn-danger:hover, .content-remove-btn:hover, .gbg-media-delete .gbg-btn:hover, .send-btn.stop) { color:var(--on-accent); }
 [data-theme="dark"] :is(.gbg-search-form button, .gbg-tag, .tag) { background:var(--accent); color:var(--on-accent); }
 [data-theme="dark"] :is(.gbg-search-form button:hover, .gbg-tag:hover, .tag:hover) { background:var(--accent-hover); color:var(--on-accent); }
-[data-theme="dark"] :is(.wiki-body, .bubble, .fv-md) :is(p, li, td, dd) a { font-weight:700; }
 /* Use the contrast-tested blue palette for both link types in dark mode,
    including sites with custom light-theme link colors. */
 [data-theme="dark"] :is(.wiki-body, .gbg-sidebar, .bubble, .fv-md) a:is(.gbg-link-internal, .gbg-link-external):not(.wikilink-new) { color:var(--link-color); }

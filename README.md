@@ -149,8 +149,8 @@ bort. [Mer om borttagning](readme-editor.md#ta-bort-en-sida).
 ### Ljust och mörkt tema
 
 Båda teman har samma blå huvudmeny. Mörkt tema kombinerar svarta och grå
-ytor med ljus text och blå länkar. Länkar i löptext har fet stil i mörkt
-tema och samma understrykning vid hovring som i ljust tema. Palettens
+ytor med ljus text och blå länkar. Länkar ärver textens vikt och har
+samma understrykning vid hovring som i ljust tema. Palettens
 textkontrast, knappar och kontrollkanter har automatiska kontrasttester;
 det är inte en fullständig WCAG-granskning av applikationen.
 [Mer om kontrast](HANDBOOK.md#kontrast-i-mörkt-tema).

@@ -13,7 +13,7 @@
   let data;try{data=await response.json();}catch{throw Error('Kunde inte läsa svaret. Kontrollera inloggningen eller uppladdningsgränsen.');}
   if(!response.ok||!data.ok)throw Error(data.error||'Åtgärden misslyckades.');return data;
  }
- function controls(){root.querySelectorAll('button,input,textarea').forEach(n=>n.disabled=busy);el('raw').disabled=busy||!current;['save','move','rename'].forEach(a=>root.querySelector('[data-file-action="'+a+'"]').disabled=busy||!current);}
+ function controls(){root.querySelectorAll('button,input,textarea').forEach(n=>n.disabled=busy);el('raw').disabled=busy||!current;['save','move','rename','delete'].forEach(a=>root.querySelector('[data-file-action="'+a+'"]').disabled=busy||!current);}
  async function run(task){if(busy)return;busy=true;controls();el('status').textContent='';try{await task();}catch(e){el('status').textContent=e.message;}finally{busy=false;controls();}}
  function button(label,callback){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>{if(!busy)callback();};return b;}
  function navigate(path){folder=path;el('filter').value='';draw();}
@@ -26,7 +26,7 @@
   files.filter(p=>parent(p)===folder&&base(p).toLowerCase().includes(query)).forEach(path=>{const b=button('▤ '+base(path),()=>{run(async()=>{load(await api('read',{path}));});});b.setAttribute('aria-current',String(current?.path===path));el('list').append(b);});
   if(!el('list').children.length){const p=document.createElement('p');p.textContent=query?'Inga träffar':'Mappen är tom';el('list').append(p);}
  }
- function load(data){current=data;el('raw').value=data.raw;el('name').textContent=data.path;draw();}
+ function load(data){if(data.deleted){current=null;el('raw').value='';el('name').textContent='Välj en fil';draw();return;}current=data;el('raw').value=data.raw;el('name').textContent=data.path;draw();}
  async function refresh(){const data=await api('list');files=data.files;folders=data.folders;draw();}
  el('filter').oninput=draw;
  el('raw').oninput=()=>{el('name').textContent=current.path+(dirty()?' •':'');};
@@ -54,7 +54,8 @@
    if(action==='refresh'){await refresh();return;}
    if(action==='mkdir'){await api('mkdir',{path:value});await refresh();navigate(value);el('status').textContent='Mappen skapad.';return;}
    if(action==='create'){load(await api('create',{path:value}));el('status').textContent='Filen skapad.';}
-   if(action==='save'){load(await api('save',{path:current.path,revision:current.revision,raw:el('raw').value}));el('status').textContent='Sparat.';}
+   if(action==='save'){load(await api('save',{path:current.path,revision:current.revision,raw:el('raw').value}));el('status').textContent=current?'Sparat.':'Filen borttagen.';}
+   if(action==='delete'){load(await api('delete',{path:current.path,revision:current.revision}));el('status').textContent='Filen borttagen.';}
    if(action==='move'||action==='rename'){load(await api('move',{path:current.path,revision:current.revision,destination:value}));folder=parent(current.path);el('status').textContent=action==='move'?'Filen flyttad.':'Filen omdöpt.';}
    await refresh();
   });

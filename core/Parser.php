@@ -25,7 +25,7 @@
 
 class Parser
 {
-    public const VERSION = '15';
+    public const VERSION = '18';
     private const CALLOUTS = [
         'simple' => '', 'info' => 'Information', 'note' => 'Notering',
         'tip' => 'Tips', 'important' => 'Viktigt', 'warning' => 'Varning',
@@ -115,14 +115,17 @@ class Parser
         for ($i = 0, $count = count($lines); $i < $count;) {
             $line = $lines[$i];
             if (trim($line) === '') { $i++; continue; }
-            if (preg_match('/^ {0,3}\{\{recent(?:#([0-9]+))?\}\}[ \t]*$/', $line, $recent)) {
-                $limit = max(1, min(100, (int)($recent[1] ?? 10)));
+            if (preg_match('/^ {0,3}\{\{tag-\[([^\]\r\n]+)\](?:#([0-9]+))?((?:\|(?:list|numbered|compact|cards|noheading))*)\}\}[ \t]*$/u', $line, $tagged)) {
+                $tag = trim($tagged[1]);
+                $limit = max(1, min(100, (int)(($tagged[2] ?? '') !== '' ? $tagged[2] : 10)));
+                $items = $tag === '' ? [] : ($this->pageLoader?->recent($limit, $this->isAuthenticated !== null && ($this->isAuthenticated)(), $tag) ?? []);
+                $html[] = $this->renderPageList($items, 'Sidor med taggen ' . $tag, $tagged[3] ?? '', true);
+                $i++; continue;
+            }
+            if (preg_match('/^ {0,3}\{\{recent(?:#([0-9]+))?((?:\|(?:list|numbered|compact|cards|noheading))*)\}\}[ \t]*$/', $line, $recent)) {
+                $limit = max(1, min(100, (int)(($recent[1] ?? '') !== '' ? $recent[1] : 10)));
                 $items = $this->pageLoader?->recent($limit, $this->isAuthenticated !== null && ($this->isAuthenticated)()) ?? [];
-                $list = '<section class="wiki-recent" aria-label="Senast ändrat"><h2>Senast ändrat</h2><ul>';
-                foreach ($items as $item) {
-                    $list .= '<li><a href="' . Helpers::e($item['url']) . '">' . Helpers::e($item['title']) . '</a></li>';
-                }
-                $html[] = $list . '</ul>' . (!$items ? '<p>Inga ändrade sidor att visa.</p>' : '') . '</section>';
+                $html[] = $this->renderPageList($items, 'Senast ändrat', $recent[2] ?? '');
                 $i++; continue;
             }
 
@@ -251,9 +254,25 @@ class Parser
         return implode("\n", $html);
     }
 
+    private function renderPageList(array $items, string $title, string $flags, bool $tagged = false): string
+    {
+        $options = explode('|', $flags);
+        $style = 'list';
+        foreach ($options as $option) if (in_array($option, ['list', 'numbered', 'compact', 'cards'], true)) $style = $option;
+        $title = Helpers::e($title);
+        $listTag = $style === 'numbered' ? 'ol' : 'ul';
+        $html = '<section class="wiki-recent wiki-page-list--' . $style . ($tagged ? ' wiki-tag-pages' : '') . '" aria-label="' . $title . '">';
+        if (!in_array('noheading', $options, true)) $html .= '<h2>' . $title . '</h2>';
+        if (!$items) return $html . '<p>Inga sidor att visa.</p></section>';
+        $html .= '<' . $listTag . '>';
+        foreach ($items as $item) $html .= '<li><a href="' . Helpers::e($item['url']) . '">' . Helpers::e($item['title']) . '</a></li>';
+        return $html . '</' . $listTag . '></section>';
+    }
+
     private function startsBlock(array $lines, int $i): bool
     {
-        if (preg_match('/^ {0,3}\{\{recent(?:#[0-9]+)?\}\}[ \t]*$/', $lines[$i])) return true;
+        if (preg_match('/^ {0,3}\{\{tag-\[([^\]\r\n]+)\](?:#[0-9]+)?(?:\|(?:list|numbered|compact|cards|noheading))*\}\}[ \t]*$/u', $lines[$i])) return true;
+        if (preg_match('/^ {0,3}\{\{recent(?:#[0-9]+)?(?:\|(?:list|numbered|compact|cards|noheading))*\}\}[ \t]*$/', $lines[$i])) return true;
         return $this->calloutOpening($lines[$i]) !== null
             || preg_match('/^ {0,3}\{\{iframe:/', $lines[$i])
             || preg_match('/^\s*(?:#{1,6}\s|>|[-+*]\s|\d+[.)]\s|\x01CODEBLOCK|(?:-\s*){3,}$|(?:\*\s*){3,}$|(?:_\s*){3,}$)/', $lines[$i])

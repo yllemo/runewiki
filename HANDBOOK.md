@@ -846,3 +846,63 @@ Listan följer läsbehörigheter och sidornas inloggningskrav; dolda sidor räkn
 inte mot antalsgränsen. Styrfiler ingår inte. Sidor med kommandot renderas på
 nytt vid sidladdning så att listan inte fastnar i HTML-cachen. I kodblock
 visas kommandot som vanlig kod.
+
+Dölj rubriken **Senast ändrat** med flaggan `|noheading`:
+
+```markdown
+{{recent#10|noheading}}
+```
+
+`{{recent|noheading}}` använder standardantalet tio. Länkar, sortering och
+behörighetskontroll är oförändrade. Ctrl+Space har även ett förslag utan rubrik.
+
+## Kontrast i mörkt tema
+
+Standardtemats mörka palett använder svarta och neutralt grå ytor, ljus text och blå länkar. Huvudmenyn har samma blå färg (`#006298`) i båda teman.
+Fyllda accentknappar har mörk text, statusfärgerna är ljusare och formulärfält
+har tydligare kanter. Tangentbordsfokus får en synlig markering. Ljust tema
+behåller sin befintliga palett. Interna och externa länkar i mörkt tema använder
+samma kontrastanpassade färg. Länkar i löptext har fet stil som extra
+visuell markering och saknar permanent understrykning; vid hovring används
+samma understrykning som i ljust tema. Egna länkfärger
+för ljust tema ersätts i mörkt tema för att behålla läsbarheten.
+
+`node tests/dark-contrast.cjs` kontrollerar 24 kombinationer av textfärg och
+bakgrund mot 4,5:1, fyllda knappar mot 4,5:1 och kontrollkanter mot 3:1.
+Detta följer kontrastnivåerna i [WCAG 2.2](https://www.w3.org/TR/WCAG22/).
+Testet är avgränsat till standardpaletten och innebär inte att allt innehåll,
+tredjepartsdiagram, egna färger eller hela applikationen har WCAG-granskats.
+
+## Lista sidor med en tagg
+
+Skriv kommandot på en egen rad:
+
+```markdown
+{{tag-[projekt]#10}}
+```
+
+Visar upp till tio läsbara sidor vars YAML-frontmatter innehåller taggen
+`projekt`. Matchningen gäller hela taggen och skiljer inte på stora och små
+bokstäver. `{{tag-[projekt]}}` använder tio som standard; antalet begränsas
+till 1–100. Senast uppdaterade sidor kommer först, med samma datumsortering
+som `recent`. Vyn visar bara sidlänkar, inte datum, och följer besökarens
+behörigheter. Listan räknas om vid sidladdning. Ctrl+Space har förslaget
+**Sidor med tagg**. Kommandon inuti kodblock visas som vanlig kod.
+
+## Visningslägen för sidlistor
+
+Både `recent` och `tag` visar en punktlista som standard. Lägg till en
+visningsflagga för att välja layout:
+
+| Flagga | Visning | Exempel |
+| --- | --- | --- |
+| `list` | Punktlista (standard) | `{{recent#10}}` |
+| `numbered` | Numrerad lista | `{{recent#10|numbered}}` |
+| `compact` | Kompakta länkar som radbryts | `{{tag-[projekt]#10|compact}}` |
+| `cards` | Kort i ett responsivt rutnät | `{{tag-[projekt]#10|cards}}` |
+
+Alla lägen kan kombineras med `|noheading` för att dölja rubriken, exempelvis
+`{{recent#10|cards|noheading}}` eller `{{tag-[projekt]|noheading}}`.
+Utan antal visas upp till tio sidor. Om flera visningsflaggor anges används
+den sista. Sortering och behörigheter är desamma i alla lägen.
+Ctrl+Space innehåller förslag för att välja visningsläge för båda kommandona.

@@ -37,11 +37,11 @@ kontext i AI-chatt. Innehållet ligger kvar som vanliga filer på din server.
 | --- | --- |
 | **Skriv och redigera** | Monaco-editor, Ctrl+Space-förslag, helskärm och import av Markdown, Word, HTML och textbaserad PDF. |
 | **Visualisera** | Mermaid med zoom och liveförhandsvisning, SVG-editor med wikimallar och bildstorlekar direkt i Markdown. |
-| **Hitta och länka** | Sökning, taggar, wikilänkar, bakåtlänkar, rubrikbokmärken, menyer med underpunkter och listor över senast ändrade sidor. |
+| **Hitta och länka** | Sökning, taggar, wikilänkar, bakåtlänkar, rubrikbokmärken, menyer med underpunkter och sidlistor efter tagg eller senaste ändring. |
 | **Samarbeta** | Kommentarer kopplade till artikelblock, med separata inställningar för läsning och feedback. |
 | **Använd AI** | Klientdriven chatt med sidkontext, skills och en OpenAI-kompatibel modellanslutning. |
 | **Anslut verktyg** | MCP-server med personliga nycklar för att lista, söka och läsa innehåll. |
-| **Administrera** | Rå fileditor, mappar, flervalsuppladdning, versionshistorik, ZIP-export och import i delar. |
+| **Administrera** | Rå fileditor, mappar, flytt, namnbyte, borttagning, flervalsuppladdning, versionshistorik, ZIP-export och import i delar. |
 | **Styr åtkomst** | Lokala konton, OIDC och AD/LDAP, namespace-behörigheter, skyddade namespaces via admin och inloggningskrav per sida. |
 
 ## Så hänger det ihop
@@ -122,6 +122,38 @@ sidor som besökaren får läsa. Byt antalet till 1–100; utan `#antal` använd
 Fältet `updated` sätts automatiskt när artikelinnehåll eller metadata ändras,
 när automatiska tidsstämplar är aktiverade (standard).
 [Mer om listan och datumen](HANDBOOK.md#senast-ändrade-sidor).
+
+Visa sidor med en viss tagg, eller välj en annan layout:
+
+```markdown
+{{tag-[projekt]#10}}
+{{recent#5|numbered}}
+{{tag-[projekt]#10|compact}}
+{{recent#10|cards|noheading}}
+```
+
+Båda kommandona använder vanliga Markdown-punktlistor som standard. Välj
+`list`, `numbered`, `compact` eller `cards`; `noheading` döljer rubriken.
+Taggar matchas utan skillnad på stora och små bokstäver. Listorna visar
+bara sidor som besökaren får läsa. Förslagen finns även under Ctrl+Space.
+[Alla visningslägen](HANDBOOK.md#visningslägen-för-sidlistor).
+
+### Redigera och rensa innehåll
+
+**Ta bort sidan** finns i artikelmenyn och som en diskret knapp under
+editorn, med bekräftelse före borttagning. Att spara helt tom råtext tar
+också bort sidan. Adminens content-filhanterare kan ta bort `.md`-filer
+utan bekräftelseruta. Innehållet sparas i versionshistoriken innan det tas
+bort. [Mer om borttagning](readme-editor.md#ta-bort-en-sida).
+
+### Ljust och mörkt tema
+
+Båda teman har samma blå huvudmeny. Mörkt tema kombinerar svarta och grå
+ytor med ljus text och blå länkar. Länkar i löptext har fet stil i mörkt
+tema och samma understrykning vid hovring som i ljust tema. Palettens
+textkontrast, knappar och kontrollkanter har automatiska kontrasttester;
+det är inte en fullständig WCAG-granskning av applikationen.
+[Mer om kontrast](HANDBOOK.md#kontrast-i-mörkt-tema).
 
 Under **Admin → Inloggning → Skyddade namespaces** kan exempelvis `internt`
 kräva inloggning på alla artikelns läsvägar, inklusive sökning och chatt.

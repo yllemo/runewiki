@@ -13,7 +13,7 @@ class PageLoader
     }
 
     /** Recent readable pages; filter before limiting and never expose hidden titles. */
-    public function recent(int $limit, bool $authenticated): array
+    public function recent(int $limit, bool $authenticated, ?string $tag = null): array
     {
         $items = [];
         foreach ($this->listAll() as $rawId) {
@@ -21,6 +21,11 @@ class PageLoader
             $page = $this->load($id);
             if (!$page || !PageAccess::canReadRaw($page['raw'], $authenticated)) continue;
             [$meta, $body] = FrontMatter::parse(MarkdownVisibility::filter($page['raw'], $authenticated));
+            if ($tag !== null) {
+                $tags = array_filter((array)($meta['tags'] ?? []), 'is_string');
+                $tags = array_map(static fn($value) => mb_strtolower(trim($value), 'UTF-8'), $tags);
+                if (!in_array(mb_strtolower(trim($tag), 'UTF-8'), $tags, true)) continue;
+            }
             $date = $meta['updated'] ?? $meta['generated']['at'] ?? null;
             $time = is_string($date) && preg_match('/^\d{4}-\d{2}-\d{2}(?:T.*)?$/D', $date) ? strtotime($date . (strlen($date) === 10 ? ' UTC' : '')) : false;
             if ($time === false) $time = filemtime($id->toFilePath($this->contentDir));

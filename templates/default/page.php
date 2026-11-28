@@ -76,6 +76,12 @@ $metadataSettings = $metadataSettings ?? Metadata::settings(dirname(__DIR__, 2))
                     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 12h2m3 0h3M8 16h2m3 0h3"/></svg>
                     Visa Metadata
                 </a>
+                <?php if ($canDelete ?? false): ?>
+                <form method="post" action="<?= Helpers::e($pageId->url()) ?>?do=delete" onsubmit="return confirm('Ta bort sidan? Innehållet tas bort och länkar till sidan slutar fungera.');">
+                    <input type="hidden" name="csrf_token" value="<?= Helpers::e(Helpers::csrfToken()) ?>">
+                    <button type="submit" class="gbg-dropdown-item">Ta bort sidan</button>
+                </form>
+                <?php endif; ?>
             </div>
         </div>
     </div>

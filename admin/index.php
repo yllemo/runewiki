@@ -610,6 +610,7 @@ $tabLabels = ['filer' => 'Content-filer', 'konto' => 'Mitt lösenord', 'mcp' => 
                     <button type="button" class="gbg-btn gbg-btn-primary" data-file-action="save" disabled>Spara</button>
                     <button type="button" class="gbg-btn gbg-btn-outline" data-file-action="rename" disabled>Döp om</button>
                     <button type="button" class="gbg-btn gbg-btn-outline" data-file-action="move" disabled>Flytta</button>
+                    <button type="button" class="gbg-btn gbg-btn-outline" data-file-action="delete" disabled>Ta bort</button>
                 </div>
                 <textarea data-file-raw aria-label="Rå Markdown" spellcheck="false" disabled placeholder="Öppna eller skapa en Markdown-fil"></textarea>
             </div>

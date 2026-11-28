@@ -135,3 +135,19 @@ flowchart LR
 
 HTTP-, HTTPS- och mailto-länkar stöds. JavaScript-callbacks aktiveras inte.
 Dra i diagrammets övriga yta för panorering; klick på en länk öppnar länken.
+
+## Ta bort en sida
+
+I artikelns **…**-meny och i redigeringsläget finns **Ta bort sidan** för
+användare med redigeringsrätt. I editorn ligger en enda, diskret knapp under
+innehållet. Knappen ber om bekräftelse. Om du tömmer
+hela råtexten, inklusive YAML, och sparar i artikelredigeraren visas också
+en varning innan sidan tas bort.
+
+Under **Admin → Content-filer** tar **Ta bort** bort vald `.md` direkt utan
+bekräftelseruta. Även sparning av helt tom råtext tar bort filen där.
+En ny tom fil kan fortfarande skapas via **Ny fil**. Alla borttagningar
+kontrollerar behörighet och CSRF. Adminens fileditor kontrollerar dessutom
+att filens version inte har ändrats. Befintligt innehåll säkerhetskopieras
+i versionshistoriken före borttagning, även om vanlig historik är avstängd.
+Länkar till sidan tas inte automatiskt bort.

@@ -307,7 +307,7 @@ class Wiki
         // Länktitlar kan bero på besökarens läsrättigheter.
         $cacheTitles = !$this->aclConfigured && empty($this->config['auth_enabled'])
             && !str_contains($page['body'], '[[') && !str_contains($page['body'], '](');
-        $dynamicPage = $this->plugins->hasHook('page_markdown') || str_contains($page['body'], '{{recent');
+        $dynamicPage = $this->plugins->hasHook('page_markdown') || str_contains($page['body'], '{{recent') || str_contains($page['body'], '{{tag-[');
         $bodyHtml = $cacheTitles && !$dynamicPage ? $this->cache->get($cacheKey) : null;
 
         if ($bodyHtml === null) {
@@ -336,6 +336,7 @@ class Wiki
         ));
 
         $renderedPage = $this->templates->render('page', [
+            'canDelete' => $this->canEditNamespace($id->namespace()),
             'metadata' => $page['meta'],
             'canViewColab' => empty($this->config['colab_require_login']) || $authenticated,
             'metadataSettings' => Metadata::settings($this->root),
@@ -636,7 +637,7 @@ class Wiki
             if ($this->pages->exists($id)) {
                 $existing = $this->pages->load($id);
                 if ($existing) {
-                    $this->history->snapshot($id, $existing['raw']);
+                    $this->history->snapshot($id, $existing['raw'], true);
                 }
                 $this->pages->delete($id);
                 $this->cache->clear();
@@ -827,7 +828,7 @@ class Wiki
 
         $id = new PageId($rawId);
         $existing = $this->pages->load($id);
-        if ($existing) $this->history->snapshot($id, $existing['raw']);
+        if ($existing) $this->history->snapshot($id, $existing['raw'], true);
         $this->pages->delete($id);
         $this->cache->clear(); // samma resonemang som i handleSave()
         header('Location: /');

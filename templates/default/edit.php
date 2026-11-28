@@ -37,6 +37,7 @@ $mediaNsJson   = json_encode($pageId->namespace(), JSON_UNESCAPED_UNICODE);
         <div class="gbg-edit-actions">
             <button type="submit" class="gbg-btn gbg-btn-primary">Spara</button>
             <a class="gbg-btn gbg-btn-outline" href="<?= Helpers::e($pageId->url()) ?>">Avbryt</a>
+            <?php if (!$isNew): ?><button type="submit" form="page-delete-form" class="gbg-btn gbg-btn-delete-subtle">Ta bort sidan</button><?php endif; ?>
             <span class="gbg-hint">
                 <code>[[sida]]</code> wiki-länk &mdash;
                 <code>[[wp&gt;Artikel]]</code> interwiki &mdash;
@@ -46,6 +47,11 @@ $mediaNsJson   = json_encode($pageId->namespace(), JSON_UNESCAPED_UNICODE);
             </span>
         </div>
     </form>
+    <?php if (!$isNew): ?>
+    <form id="page-delete-form" method="post" action="<?= Helpers::e($pageId->url()) ?>?do=delete" onsubmit="return confirm('Ta bort sidan? Innehållet och osparade ändringar försvinner.');">
+        <input type="hidden" name="csrf_token" value="<?= Helpers::e(Helpers::csrfToken()) ?>">
+    </form>
+    <?php endif; ?>
 </article>
 
 <dialog id="editor-import-dialog" class="gbg-import-dialog" aria-labelledby="editor-import-heading">
@@ -412,6 +418,10 @@ window.WIKI_MEDIA_NS  = <?= $mediaNsJson ?>;
             { label: '{{media}}',          ins: '{{${1:namespace:fil.png}}}',                                        detail: 'Media-embed (bild/fil)' },
             { label: '{{media|alt}}',      ins: '{{${1:namespace:fil.png}|${2:alt-text}}}',                         detail: 'Media-embed med alt-text' },
             { label: '{{bild?bredd}}',     ins: '{{${1:namespace:bild.png}?${2:300}|${3:Beskrivning}}}', detail: 'Bild med bredd i pixlar' },
+            { label: 'Sidor med tagg – visningsläge', ins: '{{tag-[${1:projekt}]#${2:10}|${3|list,numbered,compact,cards|}}}\n${0}', detail: 'Punktlista, numrerad lista, kompakta länkar eller kort; lägg till |noheading vid behov' },
+            { label: 'Senast ändrat – visningsläge', ins: '{{recent#${1:10}|${2|list,numbered,compact,cards|}}}\n${0}', detail: 'Välj listans layout; lägg till |noheading vid behov' },
+            { label: 'Sidor med tagg', ins: '{{tag-[${1:projekt}]#${2:10}}}\n${0}', detail: 'Lista sidor med en viss tagg (1–100)' },
+            { label: 'Senast ändrat utan rubrik', ins: '{{recent#${1:10}|noheading}}\n${0}', detail: 'Lista utan synlig rubrik' },
             { label: 'Senast ändrat', ins: '{{recent#${1:10}}}\n${0}', detail: 'Lista nyligen ändrade sidor (1–100)' },
             { label: 'SVG informationsruta', ins: '```svg\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 160" width="480" height="160">\n  <rect x="2" y="2" width="476" height="156" rx="16" fill="#e8f4fc" stroke="#0077bc"/>\n  <text x="24" y="85" font-family="sans-serif" font-size="26">${1:Rubrik}</text>\n</svg>\n```\n${0}', detail: 'SVG-bild direkt i Markdown' },
             { label: 'SVG ikon', ins: '```svg\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="128" height="128">\n  <circle cx="32" cy="32" r="28" fill="${1:#0077bc}"/>\n  <path d="M18 32 L28 42 L46 22" fill="none" stroke="#fff" stroke-width="5"/>\n</svg>\n```\n${0}', detail: 'SVG-ikon med färgval' },
@@ -811,6 +821,7 @@ window.WIKI_MEDIA_NS  = <?= $mediaNsJson ?>;
                 setUploadStatus('Vänta tills bilduppladdningen är klar.');
                 return;
             }
+            if (!editor.getValue().trim() && !confirm('All text är borttagen. Om du sparar tas sidan bort. Fortsätt?')) { e.preventDefault(); return; }
             bodyField.value = editor.getValue();
         });
 

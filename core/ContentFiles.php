@@ -75,10 +75,16 @@ class ContentFiles
         if (!$lock || !flock($lock, LOCK_EX)) throw new RuntimeException('Kunde inte låsa filhanteraren.');
         try {
             $path = $this->path($name);
-            if (!in_array($action, ['save', 'move', 'upload'], true)) throw new RuntimeException('Okänd filåtgärd.');
+            if (!in_array($action, ['save', 'move', 'upload', 'delete'], true)) throw new RuntimeException('Okänd filåtgärd.');
             if ($action !== 'upload') {
                 $old = $this->read($name);
                 if (!hash_equals($old['revision'], $revision)) throw new RuntimeException('Filen har ändrats. Kopiera dina ändringar och öppna filen igen.');
+            }
+            if ($action === 'delete' || ($action === 'save' && trim($raw) === '')) {
+                $this->history->snapshot(new PageId(substr(str_replace('/', ':', $name), 0, -3)), $old['raw'], true);
+                if (!unlink($path)) throw new RuntimeException('Kunde inte ta bort filen.');
+                (new Cache($this->root . '/data/cache'))->clear();
+                return ['deleted' => true, 'path' => $name];
             }
             $targetName = $action === 'move' ? $destination : $name;
             $target = $this->path($targetName);

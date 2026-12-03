@@ -25,7 +25,7 @@
 
 class Parser
 {
-    public const VERSION = '18';
+    public const VERSION = '19';
     private const CALLOUTS = [
         'simple' => '', 'info' => 'Information', 'note' => 'Notering',
         'tip' => 'Tips', 'important' => 'Viktigt', 'warning' => 'Varning',
@@ -345,6 +345,19 @@ class Parser
             if (preg_match('/^[a-z][a-z0-9+.-]*:/i', $url) && !preg_match('#^https?://#i', $url)) return $tok(Helpers::e($m[0]));
             return $tok('<img class="gbg-lightbox-img" src="' . Helpers::e($url) . '" alt="' . Helpers::e($m[1]) . '" loading="lazy"'
                 . $size . (isset($m[3]) ? ' title="' . Helpers::e($m[3]) . '"' : '') . '>');
+        }, $text);
+
+        // Button links: explicit labels and a fixed palette; never accept executable URLs.
+        $text = preg_replace_callback('/\{\{button:([^{}|\x03]+)\|([^{}|\x03]+)(?:\|([^{}|\x03]+))?\}\}/', function ($m) use ($tok) {
+            $url = trim($m[1]);
+            $label = trim($m[2]);
+            $color = trim($m[3] ?? 'blue');
+            $external = filter_var($url, FILTER_VALIDATE_URL) && preg_match('~^https?://~i', $url);
+            $internal = preg_match('~^/(?!/)[^\\\\\s<>]*$~', $url);
+            if ((!$external && !$internal) || preg_match('/[\x00-\x20\x7f\\\\]/', $url) || $label === ''
+                || !in_array($color, ['blue', 'green', 'red', 'purple', 'gray'], true)) return $tok(Helpers::e($m[0]));
+            return $tok('<a class="wiki-button wiki-button--' . $color . '" href="' . Helpers::e($url)
+                . '" target="_blank" rel="noopener noreferrer" title="Öppnas i ny flik">' . Helpers::e($label) . '</a>');
         }, $text);
 
         // Media-embed {{id}} eller {{id|Alt}}

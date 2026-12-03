@@ -593,6 +593,7 @@ $tabLabels = ['filer' => 'Content-filer', 'konto' => 'Mitt lösenord', 'mcp' => 
         <div class="content-files-toolbar">
             <button type="button" class="gbg-btn gbg-btn-outline" data-file-action="create">Ny fil</button>
             <button type="button" class="gbg-btn gbg-btn-outline" data-file-action="mkdir">Ny mapp</button>
+            <button type="button" class="gbg-btn gbg-btn-outline" data-file-action="delete_folder" title="Tar bort aktuell mapp och alla dess Markdown-filer" disabled>Ta bort namespace</button>
             <button type="button" class="gbg-btn gbg-btn-outline" data-file-action="upload">Ladda upp</button>
             <input type="file" accept=".md" multiple data-file-upload hidden>
             <button type="button" class="gbg-btn gbg-btn-outline" data-file-action="refresh" aria-label="Uppdatera fillistan">↻</button>

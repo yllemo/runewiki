@@ -151,3 +151,15 @@ kontrollerar behörighet och CSRF. Adminens fileditor kontrollerar dessutom
 att filens version inte har ändrats. Befintligt innehåll säkerhetskopieras
 i versionshistoriken före borttagning, även om vanlig historik är avstängd.
 Länkar till sidan tas inte automatiskt bort.
+
+## Ta bort ett namespace
+
+Öppna mappen under **Admin → Content-filer** och välj **Ta bort namespace**.
+Mappen, dess Markdown-filer och undermappar tas bort utan bekräftelseruta,
+precis som enskilda filer i admin. Filerna sparas först i versionshistoriken.
+Rotmappen `/content` kan inte tas bort. Behörigheter och CSRF kontrolleras;
+mappar med länkade filer eller andra filtyper än `.md` avvisas före borttagning.
+
+När sista filen raderas eller flyttas från en mapp städas tomma överordnade
+mappar automatiskt bort. Detta gäller även borttagning via artikelns editor.
+Nyskapade tomma mappar finns kvar tills de används eller tas bort uttryckligen.

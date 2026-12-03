@@ -74,6 +74,7 @@ class ContentFiles
         $lock = fopen($lockDir . '/content-files.lock', 'c');
         if (!$lock || !flock($lock, LOCK_EX)) throw new RuntimeException('Kunde inte låsa filhanteraren.');
         try {
+            if ($action === 'delete_folder') return $this->deleteFolder($name);
             $path = $this->path($name);
             if (!in_array($action, ['save', 'move', 'upload', 'delete'], true)) throw new RuntimeException('Okänd filåtgärd.');
             if ($action !== 'upload') {
@@ -83,6 +84,7 @@ class ContentFiles
             if ($action === 'delete' || ($action === 'save' && trim($raw) === '')) {
                 $this->history->snapshot(new PageId(substr(str_replace('/', ':', $name), 0, -3)), $old['raw'], true);
                 if (!unlink($path)) throw new RuntimeException('Kunde inte ta bort filen.');
+                self::pruneEmptyParents($this->root . '/content', dirname($path));
                 (new Cache($this->root . '/data/cache'))->clear();
                 return ['deleted' => true, 'path' => $name];
             }
@@ -96,6 +98,7 @@ class ContentFiles
             if ($action !== 'upload') $this->history->snapshot(new PageId(substr(str_replace('/', ':', $name), 0, -3)), $old['raw'], true);
             if ($action === 'move') {
                 if (!rename($path, $target)) throw new RuntimeException('Kunde inte flytta filen.');
+                self::pruneEmptyParents($this->root . '/content', dirname($path));
             } else {
                 $temp = tempnam(dirname($target), '.content-');
                 try {
@@ -106,4 +109,48 @@ class ContentFiles
             return $this->read($targetName);
         } finally { flock($lock, LOCK_UN); fclose($lock); }
     }
+    /** Remove only empty ancestors, never the content root or linked directories. */
+    public static function pruneEmptyParents(string $base, string $dir): void
+    {
+        $base = realpath($base);
+        if ($base === false) return;
+        while (!is_link($dir) && ($resolved = realpath($dir)) !== false
+            && str_starts_with($resolved, $base . DIRECTORY_SEPARATOR)) {
+            if (count(scandir($resolved)) !== 2 || !@rmdir($resolved)) break;
+            $dir = dirname($resolved);
+        }
+    }
+
+    /** Called under the same lock as individual file writes. */
+    private function deleteFolder(string $name): array
+    {
+        $folder = dirname($this->path($name . '/placeholder.md'));
+        if (!is_dir($folder)) throw new RuntimeException('Mappen saknas.');
+        $files = []; $dirs = [];
+        $walk = function (string $relative) use (&$walk, &$files, &$dirs): void {
+            $dir = dirname($this->path($relative . '/placeholder.md'));
+            foreach (new DirectoryIterator($dir) as $entry) {
+                if ($entry->isDot()) continue;
+                if ($entry->isLink()) throw new RuntimeException('Mappen innehåller en länk och kan inte tas bort.');
+                $child = $relative . '/' . $entry->getFilename();
+                if ($entry->isDir()) $walk($child);
+                else {
+                    $this->read($child); // Validate every file before changing anything.
+                    $files[] = $child;
+                }
+            }
+            $dirs[] = $dir;
+        };
+        $walk($name);
+        foreach ($files as $file) {
+            $raw = $this->read($file)['raw'];
+            $this->history->snapshot(new PageId(substr(str_replace('/', ':', $file), 0, -3)), $raw, true);
+        }
+        foreach ($files as $file) if (!unlink($this->path($file))) throw new RuntimeException('Kunde inte ta bort alla filer. Uppdatera listan.');
+        foreach ($dirs as $dir) if (!rmdir($dir)) throw new RuntimeException('Kunde inte ta bort alla mappar. Uppdatera listan.');
+        self::pruneEmptyParents($this->root . '/content', dirname($folder));
+        (new Cache($this->root . '/data/cache'))->clear();
+        return ['deleted' => true, 'folder' => $name, 'count' => count($files)];
+    }
+
 }

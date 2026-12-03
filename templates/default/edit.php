@@ -388,6 +388,7 @@ window.WIKI_MEDIA_NS  = <?= $mediaNsJson ?>;
         // ── Provider 4: Markdown-snippets ───────────────────────────────
 
         var MD = [
+            { label: 'Button – länkknapp', ins: '{{button:${1:https://example.com}|${2:Öppna sidan}|${3|blue,green,red,purple,gray|}}}${0}', detail: 'Knapp i vald färg, öppnas i ny flik. Intern länk: /namespace/sida' },
             { label: 'iframe inbäddad sida', ins: '{{iframe:${1:https://example.com}|${2:Sidans titel}|${3:600}}}\n${0}', detail: 'Inbäddad sida med höjd i pixlar och länk till ny flik' },
             // Rubriker
             { label: '# H1',               ins: '# ${1:Rubrik}',                                                     detail: 'Rubrik nivå 1' },

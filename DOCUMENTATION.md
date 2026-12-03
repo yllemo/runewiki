@@ -44,3 +44,9 @@
 | Filer och mappar direkt i admin | [Rå filredigering](HANDBOOK.md#rå-filredigering-under-admin) |
 | Visa nyligen ändrade sidor i en artikel | [Senast ändrat](HANDBOOK.md#senast-ändrade-sidor) |
 | Kräva inloggning för ett helt namespace | [Skyddade namespaces](readme-page-access.md#skyddade-namespaces) |
+
+## Länkknappar och namespace-hantering
+
+- [Länkknappar: syntax, färger och Ctrl+Space](HANDBOOK.md#länkknappar)
+- [Exempel på länkknappar](EXAMPLES.md#länkknappar-på-en-startsida)
+- [Ta bort namespaces och städa tomma mappar](readme-editor.md#ta-bort-ett-namespace)

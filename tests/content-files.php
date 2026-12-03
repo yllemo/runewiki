@@ -18,5 +18,22 @@ try {
  check(is_file($root.'/content/empty.md'),'Stale delete leaves file');
  check($files->write('save','empty.md','  ',$empty['revision'])['deleted'],'Empty save deletes');
  check(count((new History($root.'/data/history',true))->revisions(new PageId('empty')))===1,'Deletion history');
+ check(!is_dir($root.'/content/docs'),'Last deletion removes namespace');
+ $files->write('upload','remove/sub/a.md','# A','');
+ $files->write('upload','remove/b.md','# B','');
+ $result=$files->write('delete_folder','remove','','');
+ check($result['count']===2&&!is_dir($root.'/content/remove'),'Recursive namespace deletion');
+ check(count((new History($root.'/data/history',true))->revisions(new PageId('remove:sub:a')))===1,'Namespace history preserved');
+ foreach(['','../outside','private'] as $name){try{$files->write('delete_folder',$name,'','');throw new LogicException('Unsafe namespace deletion');}catch(RuntimeException $expected){}}
+ $files->write('upload','mixed/a.md','# Keep','');file_put_contents($root.'/content/mixed/keep.txt','Keep');
+ try{$files->write('delete_folder','mixed','','');throw new LogicException('Non-Markdown deleted');}catch(RuntimeException $expected){}
+ check(is_file($root.'/content/mixed/a.md')&&is_file($root.'/content/mixed/keep.txt'),'Preflight preserves mixed contents');
+ $files->write('delete_folder','empty','','');check(!is_dir($root.'/content/empty'),'Empty subtree removed');
+ $moving=$files->write('upload','moving/nested/a.md','# Move','');
+ $files->write('move','moving/nested/a.md','',$moving['revision'],'moved.md');
+ check(!is_dir($root.'/content/moving')&&is_dir($root.'/content'),'Move prunes empty parents but preserves root');
+ $files->write('upload','article/a.md','# Article','');
+ (new PageLoader($root.'/content'))->delete(new PageId('article:a'));
+ check(!is_dir($root.'/content/article'),'Article deletion prunes empty parents');
  echo "PASS content files: raw roundtrip, move, stale writes, overwrite, extension, traversal, permissions\n";
 }finally{ $it=new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root,FilesystemIterator::SKIP_DOTS),RecursiveIteratorIterator::CHILD_FIRST);foreach($it as $f){$f->isDir()?rmdir($f->getPathname()):unlink($f->getPathname());}rmdir($root); }

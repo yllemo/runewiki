@@ -113,7 +113,9 @@ class PageLoader
     {
         if ($this->canRead && !($this->canRead)($id)) return false;
         $path = $id->toFilePath($this->contentDir);
-        return is_file($path) && unlink($path);
+        if (!is_file($path) || !unlink($path)) return false;
+        ContentFiles::pruneEmptyParents($this->contentDir, dirname($path));
+        return true;
     }
 
     public function createRaw(PageId $id, string $raw): void

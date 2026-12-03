@@ -131,3 +131,15 @@ Lägg detta på en egen rad i teamets startsida:
 
 Det visar de fem senast ändrade sidor som besökaren får läsa, som klickbara sidtitlar utan datum. Använd `{{recent}}` för tio sidor. Kommandot finns också via Ctrl+Space.
 [Detaljer om datum och sortering](HANDBOOK.md#senast-ändrade-sidor).
+
+## Länkknappar på en startsida
+
+```markdown
+{{button:/team/start|Teamets handbok|blue}}
+{{button:/projekt/start|Projekt|green}}
+{{button:https://github.com/yllemo/runewiki|RuneWiki på GitHub|purple}}
+```
+
+Knapparna öppnas i ny flik/nytt fönster. `red` och `gray` finns också;
+utelämnad färg ger `blue`. Använd en HTTP/HTTPS-adress eller en intern
+sökväg som börjar med `/`. Ctrl+Space ger färdiga förslag.

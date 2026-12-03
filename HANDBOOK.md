@@ -906,3 +906,17 @@ Alla lägen kan kombineras med `|noheading` för att dölja rubriken, exempelvis
 Utan antal visas upp till tio sidor. Om flera visningsflaggor anges används
 den sista. Sortering och behörigheter är desamma i alla lägen.
 Ctrl+Space innehåller förslag för att välja visningsläge för båda kommandona.
+
+## Länkknappar
+
+```markdown
+{{button:https://example.com|Öppna webbplatsen|blue}}
+{{button:/team/start|Teamets startsida|green}}
+```
+
+Syntax: `{{button:URL|Knapptext|färg}}`. Välj `blue` (standard), `green`,
+`red`, `purple` eller `gray`. Adressen kan vara HTTP/HTTPS eller en intern
+sökväg som börjar med `/`. Knappen öppnas i ny flik eller nytt fönster enligt
+webbläsarens inställningar. Ctrl+Space har förslaget **Button – länkknapp**.
+Knapptexten är vanlig text. Syntaxen fungerar även i löptext; i kodblock
+visas den som kod. Sidans vanliga åtkomstkontroller gäller även via knappen.

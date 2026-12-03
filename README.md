@@ -41,7 +41,7 @@ kontext i AI-chatt. Innehållet ligger kvar som vanliga filer på din server.
 | **Samarbeta** | Kommentarer kopplade till artikelblock, med separata inställningar för läsning och feedback. |
 | **Använd AI** | Klientdriven chatt med sidkontext, skills och en OpenAI-kompatibel modellanslutning. |
 | **Anslut verktyg** | MCP-server med personliga nycklar för att lista, söka och läsa innehåll. |
-| **Administrera** | Rå fileditor, mappar, flytt, namnbyte, borttagning, flervalsuppladdning, versionshistorik, ZIP-export och import i delar. |
+| **Administrera** | Rå fileditor, mappar, flytt, namnbyte, borttagning av filer och namespaces, flervalsuppladdning, versionshistorik, ZIP-export och import i delar. |
 | **Styr åtkomst** | Lokala konton, OIDC och AD/LDAP, namespace-behörigheter, skyddade namespaces via admin och inloggningskrav per sida. |
 
 ## Så hänger det ihop
@@ -145,6 +145,22 @@ editorn, med bekräftelse före borttagning. Att spara helt tom råtext tar
 också bort sidan. Adminens content-filhanterare kan ta bort `.md`-filer
 utan bekräftelseruta. Innehållet sparas i versionshistoriken innan det tas
 bort. [Mer om borttagning](readme-editor.md#ta-bort-en-sida).
+
+Öppna en mapp i admin och välj **Ta bort namespace** för att ta bort dess
+Markdown-filer och undermappar. Tomma mappar städas automatiskt bort när
+sista filen raderas eller flyttas. `/content` behålls alltid.
+[Namespace-borttagning](readme-editor.md#ta-bort-ett-namespace).
+
+### Länkar som knappar
+
+```markdown
+{{button:https://example.com|Öppna webbplatsen|blue}}
+{{button:/team/start|Teamets startsida|green}}
+```
+
+Välj `blue`, `green`, `red`, `purple` eller `gray`. Knapparna öppnar länken
+i ny flik eller nytt fönster enligt webbläsarens inställningar. Ctrl+Space
+innehåller **Button – länkknapp**. [Syntax och färger](HANDBOOK.md#länkknappar).
 
 ### Ljust och mörkt tema
 

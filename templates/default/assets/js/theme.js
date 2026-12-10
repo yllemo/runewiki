@@ -43,7 +43,7 @@ function gbgToggleTheme() {
 
 document.addEventListener('DOMContentLoaded', function () {
   function configureLink(link) {
-    if (!(link instanceof HTMLAnchorElement)) return;
+    if (!(link instanceof HTMLAnchorElement) || link.closest('.wiki-export-tools')) return;
     var url;
     try { url = new URL(link.getAttribute('href'), location.href); } catch (_) { return; }
     if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
@@ -314,4 +314,61 @@ document.addEventListener('keydown', function (event) {
   var group = document.activeElement.closest('.gbg-nav-group[open]');
   if (group) { group.open = false; group.querySelector('summary').focus(); }
   else document.querySelectorAll('.gbg-nav-group[open]').forEach(function (item) { item.open = false; });
+});
+
+// Article-only exports: reader/presentation and chat do not carry data-export-page.
+document.addEventListener('DOMContentLoaded', function () {
+  document.querySelectorAll('[data-export-page]').forEach(function (article) {
+    article.querySelectorAll('[data-export-table], [data-export-taxonomy]').forEach(function (block) {
+      var taxonomy = block.hasAttribute('data-export-taxonomy');
+      var url = new URL(article.dataset.exportPage, location.origin);
+      url.searchParams.set('do', taxonomy ? 'taxonomy' : 'table');
+      url.searchParams.set(taxonomy ? 'block' : 'table', taxonomy ? block.dataset.exportTaxonomy : block.dataset.exportTable);
+      var toolbar = document.createElement('div'); toolbar.className = 'wiki-export-tools';
+      toolbar.setAttribute('role', 'group'); toolbar.setAttribute('aria-label', taxonomy ? 'Exportera taxonomi' : 'Exportera tabell');
+      ['csv', 'json'].forEach(function (format) {
+        var link = document.createElement('a'); var target = new URL(url);
+        target.searchParams.set('format', taxonomy && format === 'json' ? 'tree' : format);
+        link.href = target.href; link.textContent = format.toUpperCase();
+        link.download = (taxonomy ? 'taxonomi' : 'tabell') + '.' + format;
+        link.title = 'Ladda ner ' + format.toUpperCase(); toolbar.append(link);
+      });
+      var copy = document.createElement('button'); copy.type = 'button';
+      copy.title = 'Kopiera exportlänk (CSV)'; copy.setAttribute('aria-label', copy.title);
+      copy.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V4H4v12h4"/></svg>';
+      var status = document.createElement('span'); status.setAttribute('role', 'status');
+      copy.addEventListener('click', async function () {
+        var target = new URL(url); target.searchParams.set('format', 'csv');
+        try {
+          if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(target.href);
+          else {
+            var field = document.createElement('textarea'); field.value = target.href;
+            field.style.position = 'fixed'; field.style.opacity = '0'; document.body.append(field); field.select();
+            try { if (!document.execCommand('copy')) throw Error('Copy unavailable'); }
+            finally { field.remove(); copy.focus(); }
+          }
+          status.textContent = 'Länk kopierad';
+        } catch (_) { status.textContent = 'Kunde inte kopiera. Högerklicka på CSV och kopiera länken.'; }
+      });
+      toolbar.append(copy, status); block.after(toolbar);
+    });
+  });
+});
+
+document.addEventListener('DOMContentLoaded', function () {
+  document.querySelectorAll('.wiki-taxonomy[data-taxonomy-view]').forEach(function (taxonomy) {
+    var select = taxonomy.querySelector('[data-taxonomy-view-select]');
+    function apply(view, initial) {
+      taxonomy.dataset.taxonomyView = view;
+      taxonomy.querySelectorAll('.taxonomy-hierarchy details').forEach(function (node) {
+        if (view !== 'collapsible') node.open = true;
+        else if (initial) node.open = false;
+      });
+    }
+    apply(select.value, true);
+    select.addEventListener('change', function () { apply(select.value, false); });
+    taxonomy.addEventListener('click', function (event) {
+      if (event.target.closest('summary.taxonomy-term') && taxonomy.dataset.taxonomyView !== 'collapsible') event.preventDefault();
+    });
+  });
 });

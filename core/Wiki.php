@@ -508,6 +508,13 @@ class Wiki
             $document = Taxonomy::document(['id' => $id->id(), 'title' => PageLoader::displayTitle($id, $meta, $body), 'markdown' => $raw], $format === 'csv' ? 'list' : $format);
         } catch (InvalidArgumentException $e) { return $this->jsonResponse(['error' => $e->getMessage()], 400); }
         if (!$document) return $this->jsonResponse(['error' => 'Taxonomy unavailable'], 404);
+        if (isset($_GET['block'])) {
+            $block = $_GET['block'];
+            if (!is_string($block) || !ctype_digit($block) || (int)$block < 1) return $this->jsonResponse(['error' => 'Invalid block'], 400);
+            $document['taxonomies'] = array_values(array_filter($document['taxonomies'], fn($entry) => $entry['block'] === (int)$block));
+            if (!$document['taxonomies']) return $this->jsonResponse(['error' => 'Taxonomy unavailable'], 404);
+        }
+
         if ($format !== 'csv') return $this->jsonResponse($document);
         header('Content-Type: text/csv; charset=utf-8');
         header('X-Content-Type-Options: nosniff');

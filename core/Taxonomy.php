@@ -2,6 +2,45 @@
 /** A bounded, portable taxonomy format shared by rendering and exports. */
 class Taxonomy
 {
+    public static function settings(string $heading): array
+    {
+        $parts = explode('|', $heading); $title = trim(array_shift($parts)) ?: 'Taxonomi'; $view = 'tree';
+        foreach ($parts as $option) {
+            if (!preg_match('/^view=(tree|collapsible|horizontal|cards|table)$/', trim($option), $match))
+                throw new InvalidArgumentException('Välj view=tree, collapsible, horizontal, cards eller table.');
+            $view = $match[1];
+        }
+        return ['title' => $title, 'view' => $view];
+    }
+
+    private static function term(string $text): array
+    {
+        $result = ['label' => $text, 'id' => null, 'synonyms' => [], 'description' => ''];
+        if (!preg_match('/^(.*?)\s+\{#([A-Za-z0-9][A-Za-z0-9_.:-]{0,127})(.*)\}$/u', $text, $match)) return $result;
+        $result['label'] = trim($match[1]); $result['id'] = $match[2];
+        $attributes = $match[3]; $offset = 0; $seen = [];
+        while ($offset < strlen($attributes)) {
+            if (trim(substr($attributes, $offset)) === '') break;
+            if (!preg_match('/\G\s+(synonyms|description)=("(?:\\\\.|[^"\\\\])*")/u', $attributes, $attr, 0, $offset))
+                throw new InvalidArgumentException('Använd synonyms="ord;annat ord" och description="Beskrivning" efter ID.');
+            if (isset($seen[$attr[1]])) throw new InvalidArgumentException('Ett metadatafält får endast anges en gång.');
+            $seen[$attr[1]] = true; $offset += strlen($attr[0]);
+            try { $value = json_decode($attr[2], true, 16, JSON_THROW_ON_ERROR); }
+            catch (JsonException) { throw new InvalidArgumentException('Ogiltig citerad text i begreppets metadata.'); }
+            if ($attr[1] === 'synonyms') $result['synonyms'] = array_values(array_unique(array_filter(array_map('trim', explode(';', $value)), fn($v) => $v !== '')));
+            else $result['description'] = $value;
+        }
+        return $result;
+    }
+
+    private static function markdownTerm(array $node): string
+    {
+        $metadata = '#' . $node['id'];
+        foreach (['synonyms' => implode(';', $node['synonyms']), 'description' => $node['description']] as $key => $value)
+            if ($value !== '') $metadata .= ' ' . $key . '=' . json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        return str_repeat('  ', $node['depth']) . '- ' . $node['label'] . ' {' . $metadata . '}';
+    }
+
     public static function blocks(string $markdown): array
     {
         $markdown = str_replace(["\r\n", "\r"], "\n", $markdown);
@@ -17,7 +56,7 @@ class Taxonomy
             if ($body === null && preg_match('/^ {0,3}:::(?:taxonomi|taxonomy)(?:[ \t]+(.*))?[ \t]*$/', $line, $m)) {
                 $body = []; $title = trim($m[1] ?? '') ?: 'Taxonomi';
             } elseif ($body !== null && preg_match('/^ {0,3}:::[ \t]*$/', $line)) {
-                $blocks[] = ['title' => $title, 'body' => implode("\n", $body)]; $body = null;
+                $blocks[] = self::settings($title) + ['body' => implode("\n", $body)]; $body = null;
             } elseif ($body !== null) $body[] = $line;
         }
         if ($body !== null) throw new InvalidArgumentException('Taxonomiblocket saknar avslutande :::.');
@@ -34,8 +73,7 @@ class Taxonomy
             $depth = intdiv(strlen($m[1]), 2);
             if ($depth > count($stack) || $depth > 32 || count($flat) >= 5000) throw new InvalidArgumentException('Ogiltigt indrag eller för stor taxonomi (max 32 nivåer, 5000 begrepp).');
             $stack = array_slice($stack, 0, $depth);
-            $label = trim($m[2]); $id = null;
-            if (preg_match('/^(.*?)\s+\{#([A-Za-z0-9][A-Za-z0-9_.:-]{0,127})\}$/u', $label, $tag)) { $label = trim($tag[1]); $id = $tag[2]; }
+            $term = self::term(trim($m[2])); $label = $term['label']; $id = $term['id'];
             if ($label === '') throw new InvalidArgumentException('Ett begrepp måste ha en etikett.');
             $parentId = $depth ? $flat[$stack[$depth - 1]]['id'] : null;
             $id ??= 'term-' . substr(hash('sha256', ($parentId ?? '') . "\n" . $label), 0, 20);
@@ -43,7 +81,7 @@ class Taxonomy
             $seen[$id] = true;
             $path = $depth ? $flat[$stack[$depth - 1]]['path'] : [];
             $path[] = $label;
-            $flat[] = ['id' => $id, 'label' => $label, 'parentId' => $parentId, 'depth' => $depth, 'path' => $path];
+            $flat[] = ['id' => $id, 'label' => $label, 'parentId' => $parentId, 'depth' => $depth, 'path' => $path, 'synonyms' => $term['synonyms'], 'description' => $term['description']];
             $stack[] = count($flat) - 1;
         }
         return $flat;
@@ -70,8 +108,8 @@ class Taxonomy
         $result = ['schemaVersion' => 1, 'pageId' => $page['id'], 'title' => $page['title'], 'format' => $format, 'taxonomies' => []];
         foreach ($blocks as $index => $block) {
             $flat = self::parse($block['body']);
-            $entry = ['block' => $index + 1, 'title' => $block['title'], 'count' => count($flat)];
-            if ($format === 'markdown') $entry['markdown'] = implode("\n", array_map(fn($n) => str_repeat('  ', $n['depth']) . '- ' . $n['label'] . ' {#' . $n['id'] . '}', $flat));
+            $entry = ['block' => $index + 1, 'title' => $block['title'], 'count' => count($flat), 'view' => $block['view']];
+            if ($format === 'markdown') $entry['markdown'] = implode("\n", array_map(fn($n) => self::markdownTerm($n), $flat));
             else $entry['nodes'] = $format === 'list' ? $flat : self::tree($flat);
             $result['taxonomies'][] = $entry;
         }
@@ -80,9 +118,9 @@ class Taxonomy
     /** UTF-8 BOM, semicolon delimiter and CRLF for spreadsheet import. */
     public static function csv(array $document): string
     {
-        $rows = [['pageId', 'block', 'taxonomy', 'id', 'label', 'parentId', 'depth', 'path']];
+        $rows = [['pageId', 'block', 'taxonomy', 'id', 'label', 'parentId', 'depth', 'path', 'synonyms', 'description']];
         foreach ($document['taxonomies'] as $block) foreach ($block['nodes'] as $node)
-            $rows[] = [$document['pageId'], $block['block'], $block['title'], $node['id'], $node['label'], $node['parentId'], $node['depth'], implode(' > ', $node['path'])];
+            $rows[] = [$document['pageId'], $block['block'], $block['title'], $node['id'], $node['label'], $node['parentId'], $node['depth'], implode(' > ', $node['path']), json_encode($node['synonyms'], JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), $node['description']];
         return CsvExport::encode($rows);
     }
 

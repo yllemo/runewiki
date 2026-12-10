@@ -11,7 +11,7 @@
 // — alla texter nedan kan skrivas över i config/strings.php.
 // Content-only presentation applies only to the article, never to editor/admin views.
 if (Metadata::pageLayout($page ?? []) === 'fullscreen') {
-    echo '<article class="wiki-page"><div class="wiki-body">' . ($bodyHtml ?? '') . '</div></article>';
+    echo '<article class="wiki-page"><div class="wiki-body" data-export-page="' . Helpers::e($pageId->url()) . '">' . ($bodyHtml ?? '') . '</div></article>';
     return;
 }
 
@@ -94,7 +94,7 @@ $metadataSettings = $metadataSettings ?? Metadata::settings(dirname(__DIR__, 2))
         <h2>Metadata</h2>
         <?php include __DIR__ . '/metadata-fields.php'; ?>
     </section>
-    <div class="wiki-body">
+    <div class="wiki-body" data-export-page="<?= Helpers::e($pageId->url()) ?>">
         <?= $bodyHtml ?? '' ?>
     </div>
 

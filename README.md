@@ -181,13 +181,25 @@ bilder i `images/` omfattas inte. [Läs om skyddade namespaces](readme-page-acce
 
 Bygg begreppsträd med `:::taxonomi` och markera artikeln med `taxonomy: true`.
 Trädet visas i artikeln och kan hämtas via MCP eller HTTP-API som träd,
-platt lista eller Markdown. CSV-direktlänkar stöder import till Excel. [Syntax, API och exempel](readme-taxonomy.md).
+platt lista eller Markdown. Begrepp kan ha stabila ID, synonymer och
+beskrivningar. Välj träd, utfällbart träd, horisontellt träd, kort eller tabell:
+
+```markdown
+:::taxonomi Ämnen | view=cards
+- Teknik {#tech synonyms="IT;Teknologi" description="Tekniska ämnesområden"}
+  - Programvara {#software synonyms="Mjukvara;Software"}
+:::
+```
+
+Läsaren kan byta vy direkt i artikeln. Diskreta CSV/JSON-knappar och kopiering
+av exportlänken finns vid blocket. [Syntax, API och exempel](readme-taxonomy.md).
 
 ## Exportera tabeller
 
 Ge Markdown-tabeller namn med `:::table produkter` och exportera dem som CSV
 för Excel eller JSON via direktlänk, API och MCP. Namngivna tabeller finns
-i Ctrl+Space. [Tabellguiden](readme-tables.md).
+i Ctrl+Space. CSV/JSON och kopiera exportlänk finns direkt under tabellen.
+[Tabellguiden](readme-tables.md) · [Syntaxguide](content/hjalp/syntax.md).
 
 ## Välj nästa steg
 

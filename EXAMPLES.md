@@ -170,3 +170,22 @@ för CSV eller byt till `format=json`. [Alla API- och MCP-exempel](readme-tables
 Markera gärna artikeln med `taxonomy: true` i YAML. Använd
 `?do=taxonomy&format=csv` för tabellimport eller `format=tree` för JSON-träd.
 [Taxonomier och behörigheter](readme-taxonomy.md).
+
+## Taxonomi med synonymer och valbar vy
+
+```markdown
+:::taxonomi Ämnesområden | view=collapsible
+- Teknik {#tech synonyms="IT;Teknologi" description="Tekniska ämnesområden"}
+  - Programvara {#software synonyms="Mjukvara;Software" description="Program och applikationer"}
+  - Infrastruktur {#infra}
+:::
+```
+
+Byt `collapsible` till `tree`, `horizontal`, `cards` eller `table` för att
+välja standardvy. Läsarens vyval ändrar inte innehållet eller exporten.
+Synonymer och beskrivningar följer med via MCP/API och exportknapparna.
+
+Vid tabeller och taxonomier finns **CSV**, **JSON** och **kopiera CSV-länk**.
+För taxonomier väljs det aktuella blocket med `block=1`, `block=2` osv.
+Den kopierade länken innehåller ingen nyckel och ger mottagaren endast
+åtkomst till det hen redan får läsa.

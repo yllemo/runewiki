@@ -21,3 +21,21 @@ $danger=$page;$danger['markdown']=":::taxonomi Test\n- =1+1 {#formula}\n- Hej; v
 $csv=Taxonomy::csv(Taxonomy::document($danger,'list'));
 check(str_contains($csv,"'=1+1")&&str_contains($csv,'"Hej; värld"'),'CSV formula protection and delimiter quoting');
 echo "PASS CSV spreadsheet escaping and columns\n";
+
+check(str_contains($html,'data-export-taxonomy="1"'),'Taxonomy export identifies block');
+
+$rich=['id'=>'rich','title'=>'Rich','markdown'=>":::taxonomi Ämnen | view=cards\n- Teknik {#tech synonyms=\"IT;Teknologi\" description=\"Om teknik\"}\n  - Program {#apps}\n:::"];
+$richList=Taxonomy::document($rich,'list');
+check($richList['taxonomies'][0]['view']==='cards'&&$richList['taxonomies'][0]['nodes'][0]['synonyms']===['IT','Teknologi'],'View and synonyms exported');
+check($richList['taxonomies'][0]['nodes'][0]['description']==='Om teknik','Description exported');
+$richMarkdown=Taxonomy::document($rich,'markdown')['taxonomies'][0]['markdown'];
+check(Taxonomy::parse($richMarkdown)===$richList['taxonomies'][0]['nodes'],'Rich metadata roundtrip');
+check(str_contains(Taxonomy::csv($richList),'description')&&str_contains(Taxonomy::csv($richList),'Om teknik'),'Rich CSV metadata');
+foreach(['tree','collapsible','horizontal','cards','table'] as $view){
+ $rendered=(new Parser())->toHtml(str_replace('view=cards','view='.$view,$rich['markdown']));
+ check(str_contains($rendered,'data-taxonomy-view="'.$view.'"')&&str_contains($rendered,'Synonymer: IT, Teknologi')&&!str_contains($rendered,'{#tech'),'View rendering');
+}
+$attack=(new Parser())->toHtml(":::taxonomi X\n- Safe {#safe description=\"<script>alert(1)</script>\"}\n:::");
+check(!str_contains($attack,'<script>')&&str_contains($attack,'&lt;script&gt;'),'Description XSS escaped');
+foreach(['- Test {#x unknown="v"}','- Test {#x description="a" description="b"}'] as $bad){try{Taxonomy::parse($bad);throw new LogicException('Invalid metadata accepted');}catch(InvalidArgumentException $expected){}}
+echo "PASS taxonomy metadata, view settings, rich export roundtrip and escaping\n";

@@ -282,3 +282,8 @@ fungerar även för `GET /api/taxonomy`.
 `list_tables` listar tabeller i en artikel (`id`). `read_table` hämtar en
 tabell med `id`, valfritt `table` och `format` (`json`/`csv`). HTTP-API finns
 på `/api/table`. [Tabellguiden](readme-tables.md).
+
+Taxonomins begrepp innehåller även `synonyms` (stränglista) och `description`
+(sträng), med tomma värden för äldre syntax. `view` på blocket anger önskad
+artikelvy och påverkar inte exportens hierarki. Dessa fält är bakåtkompatibla
+tillägg till schema 1. Markdown-export behåller begreppens metadata.

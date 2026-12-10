@@ -47,6 +47,7 @@ runewiki/
 ├── images/                      ← Uppladdade filer; speglar content/-namespacen
 │
 ├── core/                        ← Motorns kärnklasser (en klass per fil)
+│   ├── TaxonomyView.php         ← Fem artikelvyer med begreppsmetadata
 │   ├── Taxonomy.php             ← Begreppsträd och strukturerad export
 │   ├── MarkdownTable.php        ← Gemensam tabelltolkning, namngivning och export
 │   ├── CsvExport.php            ← CSV med kalkylbladsskydd och UTF-8

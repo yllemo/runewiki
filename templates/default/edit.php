@@ -389,6 +389,7 @@ window.WIKI_MEDIA_NS  = <?= $mediaNsJson ?>;
 
         var MD = [
             { label: 'Tabell – namngiven export', ins: ':::table ${1:produkter}\n| Artikelnummer | Namn | Pris |\n| --- | --- | --- |\n| A100 | Exempel | 250 |\n:::\n${0}', detail: 'Namngiven tabell för CSV/JSON via ?do=table&table=produkter&format=csv och MCP/API' },
+            { label: 'Taxonomi – vy och metadata', ins: ':::taxonomi ${1:Ämnesområden} | view=${2|tree,collapsible,horizontal,cards,table|}\n- Teknik {#teknik synonyms="IT;Teknologi" description="Tekniska ämnesområden"}\n  - Programvara {#programvara synonyms="Mjukvara;Software" description="Program och applikationer"}\n:::\n${0}', detail: 'Välj vy, synonymer och beskrivning; metadata följer med i exporten' },
             { label: 'Taxonomi – begreppsträd', ins: ':::taxonomi ${1:Ämnesområden}\n- ${2:Teknik} {#teknik}\n  - ${3:Programvara} {#programvara}\n  - Infrastruktur {#infrastruktur}\n:::\n${0}', detail: 'Taxonomiträd för visning och MCP/API-export. Två blanksteg per nivå.' },
             { label: 'YAML – taxonomi', ins: 'taxonomy: true', detail: 'Markera artikeln som taxonomi i befintlig YAML-frontmatter' },
             { label: 'Button – länkknapp', ins: '{{button:${1:https://example.com}|${2:Öppna sidan}|${3|blue,green,red,purple,gray|}}}${0}', detail: 'Knapp i vald färg, öppnas i ny flik. Intern länk: /namespace/sida' },

@@ -112,6 +112,11 @@ PHP);
     $taxResponse=request($base.'/api/taxonomy?id=taxonomy-test&format=tree','GET',['Authorization: Bearer '.$bobKey]);
     check($taxResponse['status']===200&&str_contains($taxResponse['body'],'public')&&!str_contains($taxResponse['body'],'SECRET_TERM'),'Taxonomy HTTP API filters hidden terms');
     check(request($base.'/api/taxonomy?id=taxonomy-test')['status']===401,'Taxonomy API rejects missing key');
+    file_put_contents($fixture.'/content/taxonomy-multi.md',":::taxonomi First\n- First {#first}\n:::\n\n:::taxonomi Second\n- Second {#second}\n:::");
+    $blockExport=request($base.'/taxonomy-multi?do=taxonomy&block=2&format=csv');
+    check($blockExport['status']===200&&str_contains($blockExport['body'],'Second')&&!str_contains($blockExport['body'],'First'),'Export selected taxonomy block');
+    check(request($base.'/taxonomy-multi?do=taxonomy&block=3&format=tree')['status']===404,'Missing block returns 404');
+
     $csv=request($base.'/api/taxonomy?id=taxonomy-test&format=csv','GET',['Authorization: Bearer '.$bobKey]);
     check($csv['status']===200&&str_starts_with($csv['body'],"\xEF\xBB\xBFpageId;")&&!str_contains($csv['body'],'SECRET_TERM'),'API CSV filters protected terms');
     $direct=request($base.'/taxonomy-test?do=taxonomy&format=csv');

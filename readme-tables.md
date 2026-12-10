@@ -91,3 +91,7 @@ inledande nollor ska bevaras. För exakta maskinvärden används JSON.
 Max 10000 datarader per tabell; API/MCP:s befintliga sidstorleksgräns gäller.
 Felaktiga namngivna block eller dubbla namn ger fel vid export. Saknad eller
 otillgänglig tabell ger 404 i API:t; ogiltiga parametrar ger 400.
+
+I artikelvyn finns diskreta CSV/JSON-länkar och en kopieringsknapp under
+exporterbara tabeller. Kopieringsknappen kopierar CSV-länken. Kontrollerna
+visas inte vid utskrift eller i separat läs-/presentationsläge.

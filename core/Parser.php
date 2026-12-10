@@ -25,7 +25,7 @@
 
 class Parser
 {
-    public const VERSION = '21';
+    public const VERSION = '23';
     private const CALLOUTS = [
         'simple' => '', 'info' => 'Information', 'note' => 'Notering',
         'tip' => 'Tips', 'important' => 'Viktigt', 'warning' => 'Varning',
@@ -33,6 +33,8 @@ class Parser
         'download' => 'Nedladdning', 'todo' => 'Att göra', 'success' => 'Klart',
         'tldr' => 'TLDR – summering', 'taxonomi' => 'Taxonomi', 'taxonomy' => 'Taxonomi', 'table' => 'Tabell',
     ];
+    private array $exportTables = [];
+    private array $exportTaxonomies = [];
     private array $interwiki;
     private ?PageLoader $pageLoader;
     private ?PluginManager $plugins;
@@ -61,6 +63,19 @@ class Parser
             fn ($m) => str_starts_with($m[0], '<!--') ? '' : $m[0], $markdown);
         $markdown = $this->filterAuthBlocks($markdown);
 
+        $this->exportTables = []; $this->exportTaxonomies = [];
+        try {
+            foreach (MarkdownTable::extract($markdown) as $table) {
+                $key = hash('sha256', serialize([$table['columns'], $table['rows']]));
+                $this->exportTables[$key][] = $table['name'] ?? (string)$table['index'];
+            }
+        } catch (InvalidArgumentException) {}
+        try {
+            foreach (Taxonomy::blocks($markdown) as $index => $block) {
+                $key = hash('sha256', serialize(Taxonomy::parse($block['body'])));
+                $this->exportTaxonomies[$key][] = (string)($index + 1);
+            }
+        } catch (InvalidArgumentException) {}
         $result = $this->renderBlocks($markdown);
         $result = $this->restoreCodeBlocks($result);
 
@@ -187,11 +202,15 @@ class Parser
                     }
                     return $out . '</tr>';
                 };
+                $exportColumns = $this->tableCells($line); $exportRows = [];
                 $table = '<div class="md-table-scroll" role="region" aria-label="Tabell" tabindex="0"><table><thead>' . $row($line, 'th') . '</thead><tbody>';
                 $i += 2;
                 while ($i < $count && trim($lines[$i]) !== '' && str_contains($lines[$i], '|')) {
+                    $exportRows[] = array_slice(array_pad($this->tableCells($lines[$i]), count($align), ''), 0, count($align));
                     $table .= $row($lines[$i++], 'td');
                 }
+                $key = hash('sha256', serialize([$exportColumns, $exportRows]));
+                if (!empty($this->exportTables[$key])) $table = str_replace('<div class="md-table-scroll"', '<div data-export-table="' . Helpers::e(array_shift($this->exportTables[$key])) . '" class="md-table-scroll"', $table);
                 $html[] = $table . '</tbody></table></div>';
                 continue;
             }
@@ -298,15 +317,10 @@ class Parser
         }
         if (in_array($type, ['taxonomi', 'taxonomy'], true)) {
             try {
-                $nodes = Taxonomy::tree(Taxonomy::parse($body));
-                $render = function (array $nodes) use (&$render): string {
-                    $html = '<ul>';
-                    foreach ($nodes as $node) $html .= '<li><span class="taxonomy-term">' . Helpers::e($node['label']) . '</span>'
-                        . ($node['children'] ? $render($node['children']) : '') . '</li>';
-                    return $html . '</ul>';
-                };
-                return '<section class="wiki-taxonomy" aria-label="' . Helpers::e($title ?: 'Taxonomi') . '"><h2>'
-                    . Helpers::e($title ?: 'Taxonomi') . '</h2>' . $render($nodes) . '</section>';
+                $flat = Taxonomy::parse($body);
+                $key = hash('sha256', serialize($flat));
+                $export = !empty($this->exportTaxonomies[$key]) ? ' data-export-taxonomy="' . array_shift($this->exportTaxonomies[$key]) . '"' : '';
+                return TaxonomyView::render($flat, Taxonomy::settings($title), $export);
             } catch (InvalidArgumentException $e) {
                 return '<aside class="md-callout"><p>' . Helpers::e($e->getMessage()) . '</p><pre>' . Helpers::e($body) . '</pre></aside>';
             }

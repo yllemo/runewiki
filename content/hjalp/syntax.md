@@ -241,3 +241,128 @@ att öppna diagramvisaren. Zooma med mushjulet eller knapparna **+ / −**,
 och dra diagrammet för att panorera. **Anpassa** visar hela diagrammet.
 Med tangentbordet fungerar piltangenterna, **+ / −**, **0** för att anpassa
 och **Esc** för att stänga.
+
+
+## Namngivna tabeller och export
+
+```markdown
+:::table produkter
+| Artikelnummer | Namn | Pris |
+| --- | --- | ---: |
+| A100 | Exempel | 250 |
+| A200 | Ett annat exempel | 400 |
+:::
+```
+
+Under tabeller i artikeln finns diskreta kontroller för **CSV**, **JSON** och
+**kopiera exportlänk** (CSV). Vanliga Markdown-tabeller kan också exporteras.
+Namngivna tabeller får en stabil adress även om du flyttar dem i artikeln.
+Ctrl+Space → **Tabell – namngiven export** ger ett exempel.
+
+```text
+/artikel?do=table&table=produkter&format=csv
+/artikel?do=table&table=produkter&format=json
+/artikel?do=table&table=1&format=csv
+```
+
+## Taxonomier och begreppsträd
+
+Markera gärna artikeln med `taxonomy: true` i YAML-frontmatter och skriv:
+
+```markdown
+:::taxonomi Ämnen
+- Teknik {#tech}
+  - Programvara {#software}
+  - Infrastruktur {#infra}
+- Verksamhet {#business}
+:::
+```
+
+Två blanksteg ger nästa nivå. `{#id}` ger ett beständigt begrepps-ID.
+Ctrl+Space → **Taxonomi – begreppsträd** och **YAML – taxonomi** hjälper dig.
+CSV/JSON-knapparna exporterar det aktuella blocket. Kopieringsknappen ger
+CSV-länken till samma block. Länken innehåller ingen nyckel och följer
+artikelns behörigheter även hos mottagaren.
+
+```text
+/artikel?do=taxonomy&block=1&format=csv
+/artikel?do=taxonomy&block=1&format=tree
+```
+
+## Sidlistor med olika utseenden
+
+```markdown
+{{recent#10}}
+{{recent#5|numbered|noheading}}
+{{tag-[projekt]#10|compact}}
+{{tag-[projekt]#6|cards}}
+```
+
+Standard är en vanlig punktlista. Välj `list`, `numbered`, `compact` eller
+`cards`. `noheading` döljer rubriken. Endast läsbara sidor visas.
+
+## Färgade länkknappar
+
+```markdown
+{{button:/team/start|Teamets handbok|blue}}
+{{button:https://example.com|Öppna webbplatsen|green}}
+```
+
+Färger: `blue`, `green`, `red`, `purple`, `gray`. Öppnar i ny flik/nytt
+fönster enligt webbläsarens inställningar. Finns i Ctrl+Space.
+
+## TLDR och författaranteckningar
+
+```markdown
+:::tldr Kort sammanfattning
+Det viktigaste läsaren behöver veta.
+:::
+
+<!-- Anteckning som inte visas i artikelns läsläge. -->
+```
+
+## Bildstorlek
+
+```markdown
+{{bilder:oversikt.png?300|Översikt}}
+![Översikt](/images/bilder/oversikt.png?600x400)
+```
+
+`?300` anger bredd. `?600x400` anger bredd och höjd. Bilderna anpassas
+också till tillgänglig skärmbredd.
+
+
+## Taxonomins metadata och vyer
+
+`{#teknik}` är ett stabilt ID och visas inte i begreppets etikett. Lägg till
+synonymer och beskrivning i samma klammer:
+
+```markdown
+:::taxonomi Ämnesområden | view=cards
+- Teknik {#teknik synonyms="IT;Teknologi" description="Tekniska ämnesområden"}
+  - Programvara {#programvara synonyms="Mjukvara;Software" description="Program och applikationer"}
+  - Infrastruktur {#infrastruktur description="Tekniska plattformar och nätverk"}
+:::
+```
+
+Synonymer separeras med semikolon. Värden måste omges av dubbla citattecken;
+använd JSON-escape `\"` för ett citattecken inuti värdet. Metadata är vanlig
+text och kan inte köra HTML. ID ska behållas när etiketten ändras.
+
+| Markdown-inställning | Vy |
+| --- | --- |
+| `view=tree` | Träd med indrag (standard) |
+| `view=collapsible` | Utfällbart träd; öppna grenar med mus eller tangentbord |
+| `view=horizontal` | Träd från vänster till höger med horisontell rullning |
+| `view=cards` | Kort för rotbegreppen med deras underbegrepp |
+| `view=table` | Tabell med begrepp, synonymer, beskrivning, sökväg och ID |
+
+Välj standardvy i blockets öppningsrad. Läsaren kan sedan byta med **Vy**
+i blocket utan att artikeln eller exportlänken ändras. Ctrl+Space har
+**Taxonomi – vy och metadata**.
+
+JSON/MCP lägger till `synonyms` (stränglista) och `description` (sträng) på
+varje begrepp samt `view` på blocket. CSV får motsvarande nya kolumner sist;
+CSV-kolumnen `synonyms` innehåller en JSON-lista. Markdown-export behåller
+begreppens metadata. Äldre `{#id}` fortsätter fungera och får tomma fält.
+Det här är tillägg till exportschema 1; ordinarie fält behåller sin betydelse.

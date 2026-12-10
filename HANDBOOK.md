@@ -933,3 +933,15 @@ Ctrl+Space har förslag för block och metadata.
 Omslut en Markdown-tabell med `:::table namn` och avslutande `:::`.
 Exportera med `?do=table&table=namn&format=csv` eller `format=json`.
 [Syntax, behörigheter, API och MCP](readme-tables.md).
+
+### Vyer, begreppsmetadata och exportkontroller
+
+Taxonomier stöder `synonyms="IT;Teknologi"` och `description="Beskrivning"`
+efter ID i `{#id ...}`. Blockets öppningsrad kan avslutas med
+`| view=tree`, `collapsible`, `horizontal`, `cards` eller `table` (ange
+`view=` före valt värde). Läsaren kan byta vy utan att ändra källtexten.
+
+Diskreta CSV/JSON-knappar och kopiering av CSV-länken visas vid exporterbara
+tabeller och taxonomier i artikeln. De visas inte i utskrift. Läs mer i
+[taxonomiguiden](readme-taxonomy.md#taxonomins-metadata-och-vyer) och
+[syntaxguiden](content/hjalp/syntax.md).

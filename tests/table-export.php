@@ -16,3 +16,5 @@ check(MarkdownTable::extract('<!-- '.$md.' -->')===[],'Comments ignored');
 foreach([$md."\n".$md,":::table bad name\n:::" ,":::table test\nText\n:::",":::table test\n| A | B |\n| --- | --- |"] as $bad){try{MarkdownTable::extract($bad);throw new LogicException('Invalid block accepted');}catch(InvalidArgumentException $expected){}}
 $html=(new Parser())->toHtml($md);check(str_contains($html,'wiki-named-table')&&substr_count($html,'<table>')===2&&!str_contains($html,':::table'),'Named table renders normally');
 echo "PASS table extraction, selectors, cell parsing, CSV, validation and rendering\n";
+
+check(str_contains($html,'data-export-table="produkter"')&&str_contains($html,'data-export-table="2"'),'Export controls identify named and numbered tables');

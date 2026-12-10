@@ -140,3 +140,44 @@ ett verktyg som kan hämta URL:en direkt med rätt autentisering.
 Celler som kan tolkas som formler får ett inledande apostroftecken. För
 oförändrade etiketter i maskinintegrationer används JSON (`format=list`).
 CSV finns på HTTP-exporterna; MCP använder fortsatt strukturerad JSON.
+
+Artikelvyn visar CSV/JSON-länkar och kopiering av CSV-länken vid varje
+taxonomiblock. `block=1` väljer ett enskilt synligt block i direktlänken;
+utan `block` exporteras alla. Blocknumret kan ändras när innehållet ändras
+eller döljs av behörigheter. Kontrollerna visas inte vid utskrift.
+
+
+## Taxonomins metadata och vyer
+
+`{#teknik}` är ett stabilt ID och visas inte i begreppets etikett. Lägg till
+synonymer och beskrivning i samma klammer:
+
+```markdown
+:::taxonomi Ämnesområden | view=cards
+- Teknik {#teknik synonyms="IT;Teknologi" description="Tekniska ämnesområden"}
+  - Programvara {#programvara synonyms="Mjukvara;Software" description="Program och applikationer"}
+  - Infrastruktur {#infrastruktur description="Tekniska plattformar och nätverk"}
+:::
+```
+
+Synonymer separeras med semikolon. Värden måste omges av dubbla citattecken;
+använd JSON-escape `\"` för ett citattecken inuti värdet. Metadata är vanlig
+text och kan inte köra HTML. ID ska behållas när etiketten ändras.
+
+| Markdown-inställning | Vy |
+| --- | --- |
+| `view=tree` | Träd med indrag (standard) |
+| `view=collapsible` | Utfällbart träd; öppna grenar med mus eller tangentbord |
+| `view=horizontal` | Träd från vänster till höger med horisontell rullning |
+| `view=cards` | Kort för rotbegreppen med deras underbegrepp |
+| `view=table` | Tabell med begrepp, synonymer, beskrivning, sökväg och ID |
+
+Välj standardvy i blockets öppningsrad. Läsaren kan sedan byta med **Vy**
+i blocket utan att artikeln eller exportlänken ändras. Ctrl+Space har
+**Taxonomi – vy och metadata**.
+
+JSON/MCP lägger till `synonyms` (stränglista) och `description` (sträng) på
+varje begrepp samt `view` på blocket. CSV får motsvarande nya kolumner sist;
+CSV-kolumnen `synonyms` innehåller en JSON-lista. Markdown-export behåller
+begreppens metadata. Äldre `{#id}` fortsätter fungera och får tomma fält.
+Det här är tillägg till exportschema 1; ordinarie fält behåller sin betydelse.

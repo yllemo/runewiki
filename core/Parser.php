@@ -25,13 +25,13 @@
 
 class Parser
 {
-    public const VERSION = '19';
+    public const VERSION = '21';
     private const CALLOUTS = [
         'simple' => '', 'info' => 'Information', 'note' => 'Notering',
         'tip' => 'Tips', 'important' => 'Viktigt', 'warning' => 'Varning',
         'danger' => 'Varning', 'caution' => 'Varning', 'help' => 'Hjälp',
         'download' => 'Nedladdning', 'todo' => 'Att göra', 'success' => 'Klart',
-        'tldr' => 'TLDR – summering',
+        'tldr' => 'TLDR – summering', 'taxonomi' => 'Taxonomi', 'taxonomy' => 'Taxonomi', 'table' => 'Tabell',
     ];
     private array $interwiki;
     private ?PageLoader $pageLoader;
@@ -289,35 +289,36 @@ class Parser
 
     private function renderCallout(string $type, string $title, string $body): string
     {
+        if ($type === 'table') {
+            try {
+                MarkdownTable::extract(":::table " . $title . "\n" . $body . "\n:::");
+                $body = preg_replace('/\n[ \t]*\n+/', "\n", $body);
+                return '<section class="wiki-named-table" aria-label="' . Helpers::e($title) . '"><p class="gbg-hint">' . Helpers::e($title) . '</p>' . $this->renderBlocks($body) . '</section>';
+            } catch (InvalidArgumentException $e) { return '<p>' . Helpers::e($e->getMessage()) . '</p><pre>' . Helpers::e($body) . '</pre>'; }
+        }
+        if (in_array($type, ['taxonomi', 'taxonomy'], true)) {
+            try {
+                $nodes = Taxonomy::tree(Taxonomy::parse($body));
+                $render = function (array $nodes) use (&$render): string {
+                    $html = '<ul>';
+                    foreach ($nodes as $node) $html .= '<li><span class="taxonomy-term">' . Helpers::e($node['label']) . '</span>'
+                        . ($node['children'] ? $render($node['children']) : '') . '</li>';
+                    return $html . '</ul>';
+                };
+                return '<section class="wiki-taxonomy" aria-label="' . Helpers::e($title ?: 'Taxonomi') . '"><h2>'
+                    . Helpers::e($title ?: 'Taxonomi') . '</h2>' . $render($nodes) . '</section>';
+            } catch (InvalidArgumentException $e) {
+                return '<aside class="md-callout"><p>' . Helpers::e($e->getMessage()) . '</p><pre>' . Helpers::e($body) . '</pre></aside>';
+            }
+        }
         $title = $title !== '' ? $title : self::CALLOUTS[$type];
         return '<aside class="md-callout md-callout-' . $type . '">'
             . ($title !== '' ? '<p class="md-callout-title">' . $this->inline($title) . '</p>' : '')
             . '<div class="md-callout-body">' . $this->renderBlocks($body) . '</div></aside>';
     }
 
-    private function tableCells(string $line): array
-    {
-        // Protect pipes in inline code, wiki labels and escaped literal pipes.
-        $protected = [];
-        $line = preg_replace_callback('/`+[^`]*`+|\[\[.*?\]\]|\{\{.*?\}\}|\\\\\|/', function ($m) use (&$protected) {
-            $key = "\x04" . count($protected) . "\x04";
-            $protected[$key] = $m[0] === '\\|' ? '|' : $m[0];
-            return $key;
-        }, trim($line));
-        if (str_starts_with($line, '|')) $line = substr($line, 1);
-        if (str_ends_with($line, '|')) $line = substr($line, 0, -1);
-        return array_map(fn ($cell) => strtr(trim($cell), $protected), explode('|', $line));
-    }
-
-    private function tableAlignment(string $line): ?array
-    {
-        $align = [];
-        foreach ($this->tableCells($line) as $cell) {
-            if (!preg_match('/^:?-{3,}:?$/', $cell)) return null;
-            $align[] = str_ends_with($cell, ':') ? (str_starts_with($cell, ':') ? 'center' : 'right') : 'left';
-        }
-        return $align ?: null;
-    }
+    private function tableCells(string $line): array { return MarkdownTable::cells($line); }
+    private function tableAlignment(string $line): ?array { return MarkdownTable::alignment($line); }
 
     // ── Inline-nivå ───────────────────────────────────────────────────────────
 

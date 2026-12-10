@@ -14,6 +14,10 @@ runewiki/
 ├── composer.json                ← Grundkrav; YAML-komponenter medföljer under core/vendor/
 ├── LICENSE                      ← MIT
 │
+├── api/                        ← Nyckelskyddad HTTP-export
+│   ├── taxonomy.php            ← Taxonomier som JSON/CSV
+│   └── table.php               ← Tabeller som JSON/CSV
+│
 ├── config/
 │   ├── config.php               ← Aktiv konfiguration (site_name, theme, header_logo/
 │   │                              footer_logo, cache, auth…)
@@ -43,6 +47,11 @@ runewiki/
 ├── images/                      ← Uppladdade filer; speglar content/-namespacen
 │
 ├── core/                        ← Motorns kärnklasser (en klass per fil)
+│   ├── Taxonomy.php             ← Begreppsträd och strukturerad export
+│   ├── MarkdownTable.php        ← Gemensam tabelltolkning, namngivning och export
+│   ├── CsvExport.php            ← CSV med kalkylbladsskydd och UTF-8
+│   ├── TaxonomyApi.php          ← HTTP-adapter över MCP:s autentisering
+│   ├── TableApi.php             ← HTTP-adapter för tabellexport
 │   ├── Wiki.php                 ← Bygger alla komponenter, dispatchar requesten, kör hooks
 │   ├── ExternalAuth.php         ← Konfiguration, kontokoppling, LDAPS/StartTLS-inloggning
 │   ├── OidcAuth.php             ← Discovery, Authorization Code + PKCE, RS256-verifiering

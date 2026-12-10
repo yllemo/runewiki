@@ -50,3 +50,8 @@
 - [Länkknappar: syntax, färger och Ctrl+Space](HANDBOOK.md#länkknappar)
 - [Exempel på länkknappar](EXAMPLES.md#länkknappar-på-en-startsida)
 - [Ta bort namespaces och städa tomma mappar](readme-editor.md#ta-bort-ett-namespace)
+
+## Strukturerat innehåll och export
+
+- [Taxonomier: begreppsträd, MCP och HTTP-API](readme-taxonomy.md)
+- [Namngivna tabeller och CSV/JSON-export](readme-tables.md)

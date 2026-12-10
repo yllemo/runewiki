@@ -36,6 +36,16 @@ if (PHP_SAPI === 'cli-server' && preg_match('#^/(images/|templates/[^/]+/assets/
     return false; // låt PHPs inbyggda server servera filen som den är
 }
 
+if (in_array($requestPath, ['/api/table', '/api/table/', '/api/table.php'], true)) {
+    require $root . '/api/table.php';
+    return;
+}
+
+if (in_array($requestPath, ['/api/taxonomy', '/api/taxonomy/', '/api/taxonomy.php'], true)) {
+    require $root . '/api/taxonomy.php';
+    return;
+}
+
 if (in_array($requestPath, ['/mcp', '/mcp/', '/mcp/index.php'], true)) {
     require $root . '/mcp/index.php';
     return;

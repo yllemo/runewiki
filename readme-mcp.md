@@ -149,6 +149,10 @@ nyckeln måste följa med varje anrop. Inga moderna metadataheaders krävs i det
 | `list_pages` | Valfria `namespace`, `offset`, `limit` | Läsbara sid-ID:n och titlar |
 | `search_pages` | `query`; valfria `namespace`, `offset`, `limit` | Tillåtna träffar med textutdrag |
 | `read_page` | `id` | Sid-ID, titel och filtrerad Markdown |
+| `list_taxonomies` | Valfria `namespace`, `offset`, `limit` | Läsbara taxonomiartiklar |
+| `read_taxonomy` | `id`; valfritt `format` | Träd, platt lista eller Markdown |
+| `list_tables` | `id` | Namn, index, kolumner och radantal |
+| `read_table` | `id`; valfria `table`, `format` | Tabell som JSON eller CSV |
 
 `namespace` är exakt namespace; tom sträng betyder roten. `limit` är 1–100,
 standard 50. `nextOffset` skickas tillbaka som nästa `offset`; `null` betyder
@@ -265,3 +269,16 @@ under nyckeln `''` kan inte kringgås med `require_login: false` i ett namespace
 
 Skyddet gäller wikiinnehåll. Direktlänkade filer i `images/` är separata
 medieresurser och skyddas inte av artikelns namespace-inställning.
+
+## Taxonomiverktyg
+
+`list_taxonomies` listar läsbara taxonomiartiklar. `read_taxonomy` tar `id`
+och valfritt `format` (`tree`, `list`, `markdown`). Samma personliga nyckel
+fungerar även för `GET /api/taxonomy`.
+[Taxonomiguide och exportschema](readme-taxonomy.md).
+
+## Tabellverktyg
+
+`list_tables` listar tabeller i en artikel (`id`). `read_table` hämtar en
+tabell med `id`, valfritt `table` och `format` (`json`/`csv`). HTTP-API finns
+på `/api/table`. [Tabellguiden](readme-tables.md).

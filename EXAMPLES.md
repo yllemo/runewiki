@@ -143,3 +143,30 @@ Det visar de fem senast ändrade sidor som besökaren får läsa, som klickbara 
 Knapparna öppnas i ny flik/nytt fönster. `red` och `gray` finns också;
 utelämnad färg ger `blue`. Använd en HTTP/HTTPS-adress eller en intern
 sökväg som börjar med `/`. Ctrl+Space ger färdiga förslag.
+
+## Tabell för Excel och andra system
+
+```markdown
+:::table produkter
+| Artikelnummer | Namn | Pris |
+| --- | --- | ---: |
+| A100 | Exempel | 250 |
+:::
+```
+
+På artikeln `/produkter`: använd `/produkter?do=table&table=produkter&format=csv`
+för CSV eller byt till `format=json`. [Alla API- och MCP-exempel](readme-tables.md).
+
+## Taxonomi som begreppsträd
+
+```markdown
+:::taxonomi Ämnen
+- Teknik {#tech}
+  - Programvara {#software}
+  - Infrastruktur {#infra}
+:::
+```
+
+Markera gärna artikeln med `taxonomy: true` i YAML. Använd
+`?do=taxonomy&format=csv` för tabellimport eller `format=tree` för JSON-träd.
+[Taxonomier och behörigheter](readme-taxonomy.md).

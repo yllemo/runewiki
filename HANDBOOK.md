@@ -920,3 +920,16 @@ sökväg som börjar med `/`. Knappen öppnas i ny flik eller nytt fönster enli
 webbläsarens inställningar. Ctrl+Space har förslaget **Button – länkknapp**.
 Knapptexten är vanlig text. Syntaxen fungerar även i löptext; i kodblock
 visas den som kod. Sidans vanliga åtkomstkontroller gäller även via knappen.
+
+## Taxonomier
+
+Använd `taxonomy: true` i YAML och en punktlista inuti `:::taxonomi`.
+Två blanksteg ger nästa nivå; `{#id}` anger ett beständigt begrepps-ID.
+Ctrl+Space har förslag för block och metadata.
+[Fullständig guide med MCP, API och exportformat](readme-taxonomy.md).
+
+## Namngivna tabeller och export
+
+Omslut en Markdown-tabell med `:::table namn` och avslutande `:::`.
+Exportera med `?do=table&table=namn&format=csv` eller `format=json`.
+[Syntax, behörigheter, API och MCP](readme-tables.md).

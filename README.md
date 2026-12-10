@@ -40,7 +40,7 @@ kontext i AI-chatt. Innehållet ligger kvar som vanliga filer på din server.
 | **Hitta och länka** | Sökning, taggar, wikilänkar, bakåtlänkar, rubrikbokmärken, menyer med underpunkter och sidlistor efter tagg eller senaste ändring. |
 | **Samarbeta** | Kommentarer kopplade till artikelblock, med separata inställningar för läsning och feedback. |
 | **Använd AI** | Klientdriven chatt med sidkontext, skills och en OpenAI-kompatibel modellanslutning. |
-| **Anslut verktyg** | MCP-server med personliga nycklar för att lista, söka och läsa innehåll. |
+| **Anslut verktyg** | MCP-server och export-API med personliga nycklar för sidor, taxonomier och tabeller. |
 | **Administrera** | Rå fileditor, mappar, flytt, namnbyte, borttagning av filer och namespaces, flervalsuppladdning, versionshistorik, ZIP-export och import i delar. |
 | **Styr åtkomst** | Lokala konton, OIDC och AD/LDAP, namespace-behörigheter, skyddade namespaces via admin och inloggningskrav per sida. |
 
@@ -176,6 +176,18 @@ kräva inloggning på alla artikelns läsvägar, inklusive sökning och chatt.
 MCP kräver då en personlig nyckel som tillåter inloggat innehåll (`ifAuth`).
 Det gäller även om global redigeringsinloggning är avstängd. Direktlänkade
 bilder i `images/` omfattas inte. [Läs om skyddade namespaces](readme-page-access.md#skyddade-namespaces).
+
+## Taxonomier för människor och system
+
+Bygg begreppsträd med `:::taxonomi` och markera artikeln med `taxonomy: true`.
+Trädet visas i artikeln och kan hämtas via MCP eller HTTP-API som träd,
+platt lista eller Markdown. CSV-direktlänkar stöder import till Excel. [Syntax, API och exempel](readme-taxonomy.md).
+
+## Exportera tabeller
+
+Ge Markdown-tabeller namn med `:::table produkter` och exportera dem som CSV
+för Excel eller JSON via direktlänk, API och MCP. Namngivna tabeller finns
+i Ctrl+Space. [Tabellguiden](readme-tables.md).
 
 ## Välj nästa steg
 

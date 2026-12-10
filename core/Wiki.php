@@ -95,6 +95,8 @@ class Wiki
             'mermaid-save' => $this->handleMermaidSave($intent['id']),
             'svg'          => $this->handleSvg(),
             'view'         => $this->handleView($intent['id']),
+            'table'        => $this->handleTable($intent['id']),
+            'taxonomy'     => $this->handleTaxonomy($intent['id']),
             'metadata'     => $this->handleMetadata($intent['id']),
             'reader'       => $this->handleReader($intent['id']),
             'focus'        => $this->handleFocus($intent['id']),
@@ -466,6 +468,51 @@ class Wiki
                 'filename' => str_replace(':', '_', $id->id()),
             ],
         ]);
+    }
+
+    private function handleTable(string $rawId): string
+    {
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') { header('Allow: GET'); return $this->jsonResponse(['error' => 'Use GET'], 405); }
+        $format = $_GET['format'] ?? 'json'; $selector = $_GET['table'] ?? '1';
+        if (!is_string($format) || !in_array($format, ['json', 'csv'], true) || !is_string($selector) || strlen($selector) > 64)
+            return $this->jsonResponse(['error' => 'Invalid table or format'], 400);
+        $id = new PageId($rawId);
+        if (str_starts_with(implode('.', $id->nameParts()), '_')) return $this->jsonResponse(['error' => 'Table unavailable'], 404);
+        $page = $this->pages->load($id);
+        if (!$page) return $this->jsonResponse(['error' => 'Table unavailable'], 404);
+        $raw = MarkdownVisibility::filter($page['raw'], $this->auth->currentUser() !== null);
+        [$meta, $body] = FrontMatter::parse($raw);
+        try { $document = MarkdownTable::document(['id' => $id->id(), 'title' => PageLoader::displayTitle($id, $meta, $body), 'markdown' => $raw], $selector); }
+        catch (InvalidArgumentException $e) { return $this->jsonResponse(['error' => $e->getMessage()], 400); }
+        if (!$document) return $this->jsonResponse(['error' => 'Table unavailable'], 404);
+        if ($format === 'json') return $this->jsonResponse($document);
+        header('Content-Type: text/csv; charset=utf-8'); header('X-Content-Type-Options: nosniff');
+        header('Content-Disposition: attachment; filename="' . str_replace(':', '_', $id->id()) . '-table.csv"');
+        return MarkdownTable::csv($document);
+    }
+
+    private function handleTaxonomy(string $rawId): string
+    {
+        if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
+            header('Allow: GET'); return $this->jsonResponse(['error' => 'Use GET'], 405);
+        }
+        $format = $_GET['format'] ?? 'tree';
+        if (!is_string($format) || !in_array($format, ['tree', 'list', 'markdown', 'csv'], true)) return $this->jsonResponse(['error' => 'Invalid format'], 400);
+        $id = new PageId($rawId);
+        if (str_starts_with(implode('.', $id->nameParts()), '_')) return $this->jsonResponse(['error' => 'Taxonomy unavailable'], 404);
+        $page = $this->pages->load($id);
+        if (!$page) return $this->jsonResponse(['error' => 'Taxonomy unavailable'], 404);
+        $raw = MarkdownVisibility::filter($page['raw'], $this->auth->currentUser() !== null);
+        [$meta, $body] = FrontMatter::parse($raw);
+        try {
+            $document = Taxonomy::document(['id' => $id->id(), 'title' => PageLoader::displayTitle($id, $meta, $body), 'markdown' => $raw], $format === 'csv' ? 'list' : $format);
+        } catch (InvalidArgumentException $e) { return $this->jsonResponse(['error' => $e->getMessage()], 400); }
+        if (!$document) return $this->jsonResponse(['error' => 'Taxonomy unavailable'], 404);
+        if ($format !== 'csv') return $this->jsonResponse($document);
+        header('Content-Type: text/csv; charset=utf-8');
+        header('X-Content-Type-Options: nosniff');
+        header('Content-Disposition: attachment; filename="' . str_replace(':', '_', $id->id()) . '.csv"');
+        return Taxonomy::csv($document);
     }
 
     private function handleDownload(string $rawId): string

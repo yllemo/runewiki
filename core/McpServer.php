@@ -101,7 +101,7 @@ class McpServer
             }
             $result = match ($rpc) {
                 'server/discover' => $modern ? ['supportedVersions' => self::VERSIONS, 'capabilities' => ['tools' => new stdClass()],
-                    'instructions' => 'Read-only wiki. Use list_pages, search_pages and read_page. Access is limited to the current key owner.'] : null,
+                    'instructions' => 'Read-only wiki. Use list_pages, search_pages, read_page, list_taxonomies and read_taxonomy. Access is limited to the current key owner.'] : null,
                 'initialize' => !$modern ? $this->initialize($params) : null,
                 'ping' => [],
                 'tools/list' => $this->listTools($params),
@@ -145,6 +145,11 @@ class McpServer
             'offset' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 100000],
             'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 100]];
         $definitions = [
+            ['list_tables', 'List tables in a readable page, including names, columns and row counts.', ['id' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 256]], ['id']],
+            ['read_table', 'Export a readable table by name or visible index (default 1), as JSON or CSV.', ['id' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 256], 'table' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 64], 'format' => ['type' => 'string', 'enum' => ['json', 'csv']]], ['id']],
+            ['list_taxonomies', 'List readable taxonomy articles with pagination.', $paging, []],
+            ['read_taxonomy', 'Export a taxonomy as tree, flat list or Markdown. IDs identify concepts within each block.',
+                ['id' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 256], 'format' => ['type' => 'string', 'enum' => ['tree', 'list', 'markdown']]], ['id']],
             ['list_pages', 'List readable wiki pages. Pass nextOffset as offset to continue.', $paging, []],
             ['search_pages', 'Search readable Markdown; ifAuth content is included only when allowed by the key.',
                 ['query' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 200]] + $paging, ['query']],
@@ -179,7 +184,15 @@ class McpServer
                 throw new InvalidArgumentException('Invalid pagination argument');
             }
         }
-        if ($name === 'read_page') {
+        if (in_array($name, ['list_tables', 'read_table'], true)) {
+            $data = $name === 'list_tables' ? $this->content->tables($args->id, $identity) : $this->content->table($args->id, $identity, $args->table ?? '1', $args->format ?? 'json');
+            if ($data === null) return ['content' => [['type' => 'text', 'text' => 'Tabellen är inte tillgänglig.']], 'isError' => true];
+        } elseif ($name === 'read_taxonomy') {
+            $data = $this->content->taxonomy($args->id, $identity, $args->format ?? 'tree');
+            if ($data === null) return ['content' => [['type' => 'text', 'text' => 'Taxonomin är inte tillgänglig.']], 'isError' => true];
+        } elseif ($name === 'list_taxonomies') {
+            $data = $this->content->taxonomies($identity, $args->namespace ?? null, $args->offset ?? 0, $args->limit ?? 50);
+        } elseif ($name === 'read_page') {
             $data = $this->content->read($args->id, $identity);
             if ($data === null) return ['content' => [['type' => 'text', 'text' => 'Sidan är inte tillgänglig.']], 'isError' => true];
         } else {

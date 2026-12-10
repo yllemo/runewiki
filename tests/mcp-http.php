@@ -24,7 +24,7 @@ $fixture = sys_get_temp_dir() . '/runewiki-mcp-http-' . bin2hex(random_bytes(8))
 mkdir($fixture, 0700);
 $process = null;
 try {
-    foreach (['core', 'admin', 'chat', 'mcp', 'templates', 'plugins'] as $dir) copyTree($repo . '/' . $dir, $fixture . '/' . $dir);
+    foreach (['core', 'admin', 'chat', 'mcp', 'api', 'templates', 'plugins'] as $dir) copyTree($repo . '/' . $dir, $fixture . '/' . $dir);
     copy($repo . '/index.php', $fixture . '/index.php');
     mkdir($fixture . '/config'); mkdir($fixture . '/content'); mkdir($fixture . '/data/users', 0700, true);
     file_put_contents($fixture . '/config/config.php', '<?php return ["auth_enabled" => true];');
@@ -108,6 +108,28 @@ PHP);
     check(str_contains(request($base.'/delete-test','GET',$svgHeaders)['body'],'Ta bort sidan'),'View offers delete button');
     check(str_contains(request($base.'/delete-test?do=edit','GET',$svgHeaders)['body'],'All text är borttagen'),'Editor warns on empty save');
     check(request($base.'/delete-test?do=delete','POST',$svgHeaders,http_build_query(['csrf_token'=>$csrf]))['status']===302 && !is_file($fixture.'/content/delete-test.md'),'Article delete works');
+    file_put_contents($fixture.'/content/taxonomy-test.md',"---\ntaxonomy: true\n---\n:::taxonomi Test\n- Public {#public}\n<ifAuth>\n- SECRET_TERM {#secret}\n</ifAuth>\n:::");
+    $taxResponse=request($base.'/api/taxonomy?id=taxonomy-test&format=tree','GET',['Authorization: Bearer '.$bobKey]);
+    check($taxResponse['status']===200&&str_contains($taxResponse['body'],'public')&&!str_contains($taxResponse['body'],'SECRET_TERM'),'Taxonomy HTTP API filters hidden terms');
+    check(request($base.'/api/taxonomy?id=taxonomy-test')['status']===401,'Taxonomy API rejects missing key');
+    $csv=request($base.'/api/taxonomy?id=taxonomy-test&format=csv','GET',['Authorization: Bearer '.$bobKey]);
+    check($csv['status']===200&&str_starts_with($csv['body'],"\xEF\xBB\xBFpageId;")&&!str_contains($csv['body'],'SECRET_TERM'),'API CSV filters protected terms');
+    $direct=request($base.'/taxonomy-test?do=taxonomy&format=csv');
+    check($direct['status']===200&&str_contains($direct['body'],'public')&&!str_contains($direct['body'],'SECRET_TERM'),'Public direct CSV');
+    check(str_contains(request($base.'/taxonomy-test?do=taxonomy&format=csv','GET',$svgHeaders)['body'],'SECRET_TERM'),'Logged-in direct CSV includes ifAuth');
+    file_put_contents($fixture.'/content/taxonomy-locked.md',"---\ntaxonomy: true\nrequire_login: true\n---\n:::taxonomi Test\n- HIDDEN_TAXONOMY\n:::");
+    check(!str_contains(request($base.'/taxonomy-locked?do=taxonomy&format=csv')['body'],'HIDDEN_TAXONOMY'),'Direct export respects page login');
+
+    $tableMd=":::table produkter\n| ID | Namn |\n| --- | --- |\n| 001 | Public |\n<ifAuth>\n| 002 | HIDDEN_CELL |\n</ifAuth>\n:::";
+    file_put_contents($fixture.'/content/table-test.md',$tableMd);
+    $tableCsv=request($base.'/table-test?do=table&table=produkter&format=csv');
+    check($tableCsv['status']===200&&str_starts_with($tableCsv['body'],"\xEF\xBB\xBFID;")&&!str_contains($tableCsv['body'],'HIDDEN_CELL'),'Public named table CSV');
+    check(str_contains(request($base.'/table-test?do=table&table=1&format=json','GET',$svgHeaders)['body'],'HIDDEN_CELL'),'Member table export includes ifAuth');
+    $apiTable=request($base.'/api/table?id=table-test&table=produkter&format=csv','GET',['Authorization: Bearer '.$bobKey]);
+    check($apiTable['status']===200&&!str_contains($apiTable['body'],'HIDDEN_CELL')&&str_contains($apiTable['body'],'Public'),'Key-scoped table API');
+    check(request($base.'/api/table?id=table-test')['status']===401,'Table API requires key');
+    file_put_contents($fixture.'/content/locked-table.md',"---\nrequire_login: true\n---\n".$tableMd);
+    check(!str_contains(request($base.'/locked-table?do=table&format=csv')['body'],'Public'),'Direct table respects page protection');
     echo "PASS: admin content files login, CSRF, raw read, traversal and multipart upload\n";
     $diagramRaw = "---\ntitle: Diagram\ntags:\n  - test\n---\n# Diagram\n\n```mermaid\nflowchart LR\nA-->B\n```\n\nKeep this text.\n";
     file_put_contents($fixture . '/content/diagram.md', $diagramRaw);

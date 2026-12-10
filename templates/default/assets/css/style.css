@@ -1924,3 +1924,12 @@ button.tag-pick-btn:hover { background: var(--accent-hover); }
 .wiki-button--gray { --button-bg:#505050; }
 :root body a.wiki-button.wiki-button.wiki-button:hover { filter:brightness(.88); text-decoration:none; }
 :root body a.wiki-button.wiki-button.wiki-button:focus-visible { outline:3px solid var(--text-color); outline-offset:3px; }
+
+/* Taxonomy trees share the article palette and keep hierarchy visible. */
+.wiki-taxonomy { margin:1.5rem 0; padding:1rem 1.25rem; border:1px solid var(--border-color); border-radius:8px; background:var(--bg-card); }
+.wiki-taxonomy h2 { margin:0 0 1rem; font-size:1.2rem; }
+.wiki-taxonomy ul { list-style:none; padding-left:1.25rem; }
+.wiki-taxonomy > ul { padding-left:0; }
+.wiki-taxonomy li { position:relative; margin:.45rem 0; }
+.wiki-taxonomy li ul { border-left:1px solid var(--control-border, var(--border-color)); margin-left:.6rem; }
+.wiki-taxonomy .taxonomy-term { display:inline-block; padding:.3rem .65rem; border-radius:5px; background:var(--bg-subtle); color:var(--text-color); overflow-wrap:anywhere; }

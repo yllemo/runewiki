@@ -64,4 +64,43 @@ class McpContent
         }
         return ['pages' => $items, 'nextOffset' => $hasMore ? $offset + $limit : null];
     }
+    public function taxonomy(string $id, array $identity, string $format = 'tree'): ?array
+    {
+        $page = $this->read($id, $identity);
+        return $page ? Taxonomy::document($page, $format) : null;
+    }
+
+    public function taxonomies(array $identity, ?string $namespace = null, int $offset = 0, int $limit = 50): array
+    {
+        $items = []; $matches = 0; $more = false;
+        foreach ((new PageLoader($this->contentDir))->listAll() as $id) {
+            if ($namespace !== null && (new PageId($id))->namespace() !== $namespace) continue;
+            $page = $this->read($id, $identity);
+            if (!$page) continue;
+            [$meta, $body] = FrontMatter::parse($page['markdown']);
+            try { $blocks = Taxonomy::blocks($body); }
+            catch (InvalidArgumentException) { $blocks = []; }
+            if (!$blocks && ($meta['taxonomy'] ?? false) !== true) continue;
+            if ($matches++ < $offset) continue;
+            if (count($items) >= $limit) { $more = true; break; }
+            $items[] = ['id' => $id, 'title' => $page['title'], 'blocks' => count($blocks)];
+        }
+        return ['taxonomies' => $items, 'nextOffset' => $more ? $offset + $limit : null];
+    }
+
+    public function tables(string $id, array $identity): ?array
+    {
+        $page = $this->read($id, $identity);
+        return $page ? MarkdownTable::listing($page) : null;
+    }
+
+    public function table(string $id, array $identity, string $selector = '1', string $format = 'json'): ?array
+    {
+        if (!in_array($format, ['json', 'csv'], true)) throw new InvalidArgumentException('Format must be json or csv');
+        $page = $this->read($id, $identity);
+        $document = $page ? MarkdownTable::document($page, $selector) : null;
+        if ($document && $format === 'csv') return ['schemaVersion' => 1, 'pageId' => $document['pageId'], 'format' => 'csv', 'csv' => MarkdownTable::csv($document)];
+        return $document;
+    }
+
 }

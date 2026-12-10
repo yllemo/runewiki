@@ -37,7 +37,7 @@ try {
     }
     $discovery = rpc($server, $alice, 'server/discover');
     check($discovery['status'] === 200 && $discovery['body']['result']->resultType === 'complete', 'Modern discovery');
-    check(count(rpc($server, $alice, 'tools/list')['body']['result']->tools) === 3, 'Three read-only tools');
+    check(count(rpc($server, $alice, 'tools/list')['body']['result']->tools) === 7, 'Seven read-only tools');
     check(rpc($server, $alice, 'ping')['body']['result']->resultType === 'complete', 'Modern ping');
     check(rpc($server, $alice, 'unknown')['status'] === 404, 'Modern unknown method is 404');
     check(rpc($server, $alice, 'tools/list', [], ['HTTP_MCP_METHOD' => 'ping'])['body']['error']['code'] === -32020, 'Method header mismatch');
@@ -83,7 +83,7 @@ try {
     check(rpc($server, $alice, 'tools/call', ['name' => 'read_page'], ['HTTP_MCP_NAME' => 'search_pages'])['body']['error']['code'] === -32020, 'Name header mismatch');
     $legacy = rpc($server, $alice, 'initialize', ['protocolVersion' => '2025-11-25', 'capabilities' => new stdClass(), 'clientInfo' => (object) ['name' => 'test', 'version' => '1']], ['HTTP_MCP_PROTOCOL_VERSION' => ''], '2025-11-25');
     check($legacy['body']['result']->protocolVersion === '2025-11-25', 'Legacy handshake');
-    check(count(rpc($server, $alice, 'tools/list', [], [], '2025-11-25')['body']['result']->tools) === 3, 'Legacy tools');
+    check(count(rpc($server, $alice, 'tools/list', [], [], '2025-11-25')['body']['result']->tools) === 7, 'Legacy tools');
     $headers = ['HTTPS' => 'on', 'REQUEST_METHOD' => 'POST', 'HTTP_AUTHORIZATION' => 'Bearer ' . $alice,
         'CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json, text/event-stream', 'HTTP_MCP_PROTOCOL_VERSION' => '2025-11-25'];
     check($server->handle($headers, '{')['body']['error']['code'] === -32700, 'Parse error');
@@ -102,6 +102,38 @@ try {
     check(!str_contains(MarkdownVisibility::filter("<ifAuth>\n```text\nHidden code\n```\n</ifAuth>", false), 'Hidden code'), 'Code inside ifAuth stays hidden');
     $next = $keys->issue('alice', true);
     check($keys->authenticate($alice) === null && $keys->authenticate($next) !== null, 'Rotation invalidates old key');
+    $taxKey = $keys->issue('alice');
+    $tax = "---\ntaxonomy: true\n---\n:::taxonomi Ämnen\n- Teknik {#tech}\n  - Wiki {#wiki}\n<ifAuth>\n  - Secret {#secret}\n</ifAuth>\n:::";
+    file_put_contents($root.'/content/terms.md',$tax);
+    file_put_contents($root.'/content/private/terms.md',$tax);
+    file_put_contents($root.'/content/locked.md',str_replace('taxonomy: true',"taxonomy: true\nrequire_login: true",$tax));
+    $taxList=call($server,$taxKey,'list_taxonomies')['body']['result']->structuredContent;
+    check(count($taxList['taxonomies'])===1&&$taxList['taxonomies'][0]['id']==='terms','Taxonomy discovery honors ACL and login');
+    foreach(['tree','list','markdown'] as $format){
+        $export=call($server,$taxKey,'read_taxonomy',['id'=>'terms','format'=>$format]);
+        check($export['status']===200&&!str_contains(json_encode($export),'Secret'),'Taxonomy export filters ifAuth');
+    }
+    check(call($server,$taxKey,'read_taxonomy',['id'=>'private:terms'])['body']['result']->isError,'Private taxonomy denied');
+    $apiHttp=['REQUEST_METHOD'=>'GET','HTTPS'=>'on','HTTP_AUTHORIZATION'=>'Bearer '.$taxKey];
+    $api=TaxonomyApi::handle($server,$apiHttp,['id'=>'terms','format'=>'list']);
+    check($api['status']===200&&count($api['body']['taxonomies'][0]['nodes'])===2,'REST flat export');
+    check(TaxonomyApi::handle($server,array_replace($apiHttp,['HTTP_AUTHORIZATION'=>'Bearer wrong']),[])['status']===401,'REST requires personal key');
+    check(TaxonomyApi::handle($server,$apiHttp,['id'=>'private:terms'])['status']===404,'REST private resource hidden');
+    check(TaxonomyApi::handle($server,$apiHttp,['id'=>'terms','format'=>'bad'])['status']===400,'REST rejects unknown format');
+    check(TaxonomyApi::handle($server,array_replace($apiHttp,['HTTP_ORIGIN'=>'https://evil.example']),[])['status']===403,'REST origin policy');
+    $tableMd=":::table produits\n| ID | Value |\n| --- | --- |\n| 001 | Public |\n<ifAuth>\n| 002 | PRIVATE_CELL |\n</ifAuth>\n:::";
+    file_put_contents($root.'/content/table-test.md',$tableMd);
+    file_put_contents($root.'/content/private/table-test.md',$tableMd);
+    $tables=call($server,$taxKey,'list_tables',['id'=>'table-test']);
+    check($tables['body']['result']->structuredContent['tables'][0]['rowCount']===1,'MCP table discovery hides rows');
+    foreach(['json','csv'] as $format){$export=call($server,$taxKey,'read_table',['id'=>'table-test','table'=>'produits','format'=>$format]);check($export['status']===200&&!str_contains(json_encode($export),'PRIVATE_CELL'),'MCP table formats filter ifAuth');}
+    check(call($server,$taxKey,'read_table',['id'=>'private:table-test'])['body']['result']->isError,'MCP table ACL');
+    $tableApi=TableApi::handle($server,$apiHttp,['id'=>'table-test','table'=>'produits','format'=>'csv']);
+    check($tableApi['status']===200&&is_string($tableApi['body'])&&!str_contains($tableApi['body'],'PRIVATE_CELL'),'CSV API');
+    check(TableApi::handle($server,array_replace($apiHttp,['HTTP_AUTHORIZATION'=>'Bearer wrong']),['id'=>'table-test'])['status']===401,'Table API key requirement');
+    check(TableApi::handle($server,$apiHttp,['id'=>'private:table-test','table'=>'1'])['status']===404,'Table API ACL');
+    check(TableApi::handle($server,$apiHttp,['id'=>'table-test','table'=>'1','format'=>'bad'])['status']===400,'Table format validation');
+    $next=$taxKey;
     $keys->revoke('alice');
     check($keys->authenticate($next) === null, 'Revocation immediate');
     $expired = $keys->issue('alice');

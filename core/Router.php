@@ -77,6 +77,8 @@ class Router
         $action = match (true) {
             $do === 'mermaid-save' && $method === 'POST' => 'mermaid-save',
             $do === 'metadata' => 'metadata',
+            $do === 'taxonomy' => 'taxonomy',
+            $do === 'table' => 'table',
             $do === 'colab' => 'colab',
             $do === 'reader' => 'reader',
             $do === 'focus' => 'focus',

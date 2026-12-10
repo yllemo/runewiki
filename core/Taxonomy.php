@@ -6,8 +6,8 @@ class Taxonomy
     {
         $parts = explode('|', $heading); $title = trim(array_shift($parts)) ?: 'Taxonomi'; $view = 'tree';
         foreach ($parts as $option) {
-            if (!preg_match('/^view=(tree|collapsible|horizontal|cards|table)$/', trim($option), $match))
-                throw new InvalidArgumentException('Välj view=tree, collapsible, horizontal, cards eller table.');
+            if (!preg_match('/^view=(tree|collapsible|horizontal|cards|table|radial|treemap|icicle)$/', trim($option), $match))
+                throw new InvalidArgumentException('Välj view=tree, collapsible, horizontal, cards, table, radial, treemap eller icicle.');
             $view = $match[1];
         }
         return ['title' => $title, 'view' => $view];

@@ -1968,3 +1968,16 @@ button.tag-pick-btn:hover { background: var(--accent-hover); }
 
 .wiki-taxonomy[data-taxonomy-view="collapsible"] summary.taxonomy-term { display:list-item; list-style:disclosure-closed inside; }
 .wiki-taxonomy[data-taxonomy-view="collapsible"] details[open] > summary.taxonomy-term { list-style-type:disclosure-open; }
+
+.taxonomy-fullscreen, .taxonomy-dialog-close { padding:.35rem .65rem; border:1px solid var(--border-color); border-radius:5px; background:var(--bg-card); color:var(--text-secondary); font:inherit; font-size:.8rem; cursor:pointer; }
+.taxonomy-fullscreen:hover, .taxonomy-dialog-close:hover { background:var(--bg-subtle); color:var(--text-color); }
+.taxonomy-dialog { box-sizing:border-box; width:calc(100vw - 24px); max-width:none; height:calc(100dvh - 24px); max-height:none; padding:16px; border:1px solid var(--border-color); border-radius:10px; background:var(--bg-color); color:var(--text-color); }
+.taxonomy-dialog::backdrop { background:rgba(0,0,0,.7); }
+.taxonomy-dialog-close { display:block; margin:0 0 .5rem auto; }
+.taxonomy-dialog .wiki-taxonomy { margin:0; min-height:calc(100% - 45px); }
+.wiki-taxonomy:is([data-taxonomy-view="radial"],[data-taxonomy-view="treemap"],[data-taxonomy-view="icicle"]) .taxonomy-hierarchy { display:none; }
+.taxonomy-graphic svg { display:block; width:100%; height:auto; }
+.taxonomy-graphic-node:focus { outline:none; }
+.taxonomy-graphic-node:focus > rect, .taxonomy-graphic-node:hover > rect { stroke:var(--text-color); stroke-width:2px; }
+.taxonomy-graphic-node:focus > circle, .taxonomy-graphic-node:hover > circle { stroke:var(--text-color); stroke-width:3px; }
+@media print { .taxonomy-fullscreen { display:none; } }

@@ -31,7 +31,7 @@ check($richList['taxonomies'][0]['nodes'][0]['description']==='Om teknik','Descr
 $richMarkdown=Taxonomy::document($rich,'markdown')['taxonomies'][0]['markdown'];
 check(Taxonomy::parse($richMarkdown)===$richList['taxonomies'][0]['nodes'],'Rich metadata roundtrip');
 check(str_contains(Taxonomy::csv($richList),'description')&&str_contains(Taxonomy::csv($richList),'Om teknik'),'Rich CSV metadata');
-foreach(['tree','collapsible','horizontal','cards','table'] as $view){
+foreach(['tree','collapsible','horizontal','cards','table','radial','treemap','icicle'] as $view){
  $rendered=(new Parser())->toHtml(str_replace('view=cards','view='.$view,$rich['markdown']));
  check(str_contains($rendered,'data-taxonomy-view="'.$view.'"')&&str_contains($rendered,'Synonymer: IT, Teknologi')&&!str_contains($rendered,'{#tech'),'View rendering');
 }

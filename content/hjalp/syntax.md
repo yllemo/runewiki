@@ -366,3 +366,23 @@ varje begrepp samt `view` på blocket. CSV får motsvarande nya kolumner sist;
 CSV-kolumnen `synonyms` innehåller en JSON-lista. Markdown-export behåller
 begreppens metadata. Äldre `{#id}` fortsätter fungera och får tomma fält.
 Det här är tillägg till exportschema 1; ordinarie fält behåller sin betydelse.
+
+
+### Helskärm och grafiska vyer
+
+Klicka på **⛶ Helskärm** vid taxonomins vyväljare. Vyn fyller fönstret och
+ritas om när fönstret ändras. Byt vy där precis som i artikeln; **Stäng**
+eller **Esc** återgår till artikeln och behåller den valda vyn.
+
+Tre ytterligare lägen finns i både Markdown och vyväljaren:
+
+- `view=radial`: radiellt träd med linjer mellan begreppen.
+- `view=treemap`: mosaik med nästlade rutor.
+- `view=icicle`: nivådiagram där varje rad är en nivå i hierarkin.
+
+Rutornas storlek och grenarnas utrymme bygger på antal lövbegrepp, inte
+någon angiven mängd eller vikt. Håll musen över begrepp för detaljer; använd
+Tabell för fullständiga etiketter och metadata. Radiella kartor med fler än
+100 begrepp döljer etiketter för att minska överlappning. Ingen extern
+visualiseringsserver används. Ctrl+Space har exempel för kunskapskarta,
+tjänstekatalog och informationsstruktur.

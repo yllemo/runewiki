@@ -25,7 +25,7 @@
 
 class Parser
 {
-    public const VERSION = '23';
+    public const VERSION = '24';
     private const CALLOUTS = [
         'simple' => '', 'info' => 'Information', 'note' => 'Notering',
         'tip' => 'Tips', 'important' => 'Viktigt', 'warning' => 'Varning',

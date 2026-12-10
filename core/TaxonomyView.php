@@ -20,11 +20,11 @@ class TaxonomyView
             }
             return $html . '</ul>';
         };
-        $html = '<section' . $export . ' class="wiki-taxonomy" data-taxonomy-view="' . $e($settings['view']) . '" aria-label="' . $e($settings['title']) . '">';
+        $html = '<section' . $export . ' class="wiki-taxonomy" data-taxonomy-nodes="' . $e(json_encode($flat, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR)) . '" data-taxonomy-view="' . $e($settings['view']) . '" aria-label="' . $e($settings['title']) . '">';
         $html .= '<div class="taxonomy-heading"><h2>' . $e($settings['title']) . '</h2><label>Vy <select data-taxonomy-view-select>';
-        foreach (['tree' => 'Träd', 'collapsible' => 'Utfällbart', 'horizontal' => 'Horisontellt', 'cards' => 'Kort', 'table' => 'Tabell'] as $value => $label)
+        foreach (['tree' => 'Träd', 'collapsible' => 'Utfällbart', 'horizontal' => 'Horisontellt', 'cards' => 'Kort', 'table' => 'Tabell', 'radial' => 'Radiellt', 'treemap' => 'Mosaik', 'icicle' => 'Nivådiagram'] as $value => $label)
             $html .= '<option value="' . $value . '"' . ($settings['view'] === $value ? ' selected' : '') . '>' . $label . '</option>';
-        $html .= '</select></label></div><div class="taxonomy-hierarchy">' . $render(Taxonomy::tree($flat)) . '</div>';
+        $html .= '</select></label><button type="button" class="taxonomy-fullscreen" data-taxonomy-fullscreen hidden>⛶ Helskärm</button></div><div class="taxonomy-graphic" hidden></div><div class="taxonomy-hierarchy">' . $render(Taxonomy::tree($flat)) . '</div>';
         $html .= '<div class="taxonomy-table md-table-scroll" tabindex="0" role="region" aria-label="Begreppstabell"><table><thead><tr><th scope="col">Begrepp</th><th scope="col">Synonymer</th><th scope="col">Beskrivning</th><th scope="col">Sökväg</th><th scope="col">ID</th></tr></thead><tbody>';
         foreach ($flat as $node) $html .= '<tr><td>' . $e($node['label']) . '</td><td>' . $e(implode(', ', $node['synonyms'])) . '</td><td>' . $e($node['description']) . '</td><td>' . $e(implode(' › ', $node['path'])) . '</td><td><code>' . $e($node['id']) . '</code></td></tr>';
         return $html . '</tbody></table></div></section>';

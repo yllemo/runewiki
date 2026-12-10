@@ -358,17 +358,83 @@ document.addEventListener('DOMContentLoaded', function () {
 document.addEventListener('DOMContentLoaded', function () {
   document.querySelectorAll('.wiki-taxonomy[data-taxonomy-view]').forEach(function (taxonomy) {
     var select = taxonomy.querySelector('[data-taxonomy-view-select]');
+    var graphic = taxonomy.querySelector('.taxonomy-graphic');
+    var nodes = JSON.parse(taxonomy.dataset.taxonomyNodes || '[]');
+    var byId = new Map(nodes.map(function (n) { return [n.id, Object.assign({}, n, {children:[]})]; }));
+    var roots = [];
+    byId.forEach(function (n) { var p = byId.get(n.parentId); if (p) p.children.push(n); else roots.push(n); });
+    function weigh(n) { n.weight = n.children.length ? n.children.reduce(function (a,c) { return a+weigh(c); },0) : 1; return n.weight; }
+    roots.forEach(weigh);
+    var total = roots.reduce(function (a,n) { return a+n.weight; },0) || 1;
+    var ns = 'http://www.w3.org/2000/svg';
+    function svgEl(tag, attrs, text) { var e=document.createElementNS(ns,tag); Object.keys(attrs||{}).forEach(function(k){e.setAttribute(k,attrs[k]);}); if(text!==undefined)e.textContent=text; return e; }
+    function title(n) { return n.path.join(' › ') + (n.synonyms.length ? '\nSynonymer: '+n.synonyms.join(', ') : '') + (n.description ? '\n'+n.description : ''); }
+    function renderGraphic() {
+      var view=select.value;
+      if (!['radial','treemap','icicle'].includes(view)) return;
+      var width=Math.max(300,graphic.clientWidth), height=taxonomy.closest('dialog') ? Math.max(400,window.innerHeight-180) : 480;
+      graphic.replaceChildren();
+      var svg=svgEl('svg',{viewBox:'0 0 '+width+' '+height,role:'img','aria-label':select.selectedOptions[0].textContent+' – '+taxonomy.getAttribute('aria-label')});
+      graphic.append(svg);
+      if(!nodes.length){svg.append(svgEl('text',{x:20,y:30},'Inga begrepp'));return;}
+      var maxDepth=Math.max.apply(null,nodes.map(function(n){return n.depth;}))+1;
+      function rect(n,x,y,w,h) {
+        var group=svgEl('g',{'class':'taxonomy-graphic-node',tabindex:'0','aria-label':title(n)});
+        group.append(svgEl('title',{},title(n)));
+        group.append(svgEl('rect',{x:x+2,y:y+2,width:Math.max(0,w-4),height:Math.max(0,h-4),rx:4,fill:'hsl('+((n.depth*37+205)%360)+' 45% 28%)'}));
+        if(w>65&&h>26)group.append(svgEl('text',{x:x+10,y:y+20,fill:'#fff','font-size':12},n.label.length>w/7?n.label.slice(0,Math.max(3,Math.floor(w/7)-2))+'…':n.label));
+        svg.append(group);
+      }
+      if(view==='radial') {
+        var radius=Math.min(width,height)/2-55, cursor=0;
+        function place(n,start,span){var angle=(start+span/2)*Math.PI*2-Math.PI/2,r=(n.depth+1)/maxDepth*radius;n.x=width/2+Math.cos(angle)*r;n.y=height/2+Math.sin(angle)*r;var c=start;n.children.forEach(function(child){var s=span*child.weight/n.weight;place(child,c,s);c+=s;});}
+        roots.forEach(function(n){var span=n.weight/total;place(n,cursor,span);cursor+=span;});
+        byId.forEach(function(n){var p=byId.get(n.parentId);svg.append(svgEl('line',{x1:p?p.x:width/2,y1:p?p.y:height/2,x2:n.x,y2:n.y,stroke:'var(--text-secondary)','stroke-opacity':'.55'}));});
+        var center=svgEl('circle',{cx:width/2,cy:height/2,r:7,fill:'var(--text-secondary)'});center.append(svgEl('title',{},taxonomy.getAttribute('aria-label')));svg.append(center);
+        byId.forEach(function(n){var g=svgEl('g',{'class':'taxonomy-graphic-node',tabindex:'0','aria-label':title(n)});g.append(svgEl('title',{},title(n)));g.append(svgEl('circle',{cx:n.x,cy:n.y,r:5,fill:'var(--accent)'}));if(nodes.length<=100)g.append(svgEl('text',{x:n.x+8,y:n.y+4,fill:'var(--text-color)','font-size':13},n.label.length>20?n.label.slice(0,18)+'…':n.label));svg.append(g);});
+      } else {
+        function partition(list,x,y,w,h,depth) {
+          var weight=list.reduce(function(a,n){return a+n.weight;},0)||1, cursor=0;
+          list.forEach(function(n){var share=n.weight/weight;
+            if(view==='icicle'){var nw=w*share;rect(n,x+cursor,y,nw,height/maxDepth);partition(n.children,x+cursor,y+height/maxDepth,nw,h,depth+1);cursor+=nw;}
+            else {var vertical=depth%2===0,nw=vertical?w*share:w,nh=vertical?h:h*share,nx=x+(vertical?cursor:0),ny=y+(vertical?0:cursor);rect(n,nx,ny,nw,nh);if(n.children.length&&nw>25&&nh>45)partition(n.children,nx+5,ny+26,nw-10,nh-31,depth+1);cursor+=vertical?nw:nh;}
+          });
+        }
+        partition(roots,0,0,width,height,0);
+      }
+      var hint=document.createElement('p');hint.className='gbg-hint';hint.textContent='Storlek visar antal lövbegrepp. Håll över ett begrepp för detaljer; använd Tabell för all metadata.';graphic.append(hint);
+    }
     function apply(view, initial) {
       taxonomy.dataset.taxonomyView = view;
+      var graphical=['radial','treemap','icicle'].includes(view);
+      graphic.hidden=!graphical;
       taxonomy.querySelectorAll('.taxonomy-hierarchy details').forEach(function (node) {
         if (view !== 'collapsible') node.open = true;
         else if (initial) node.open = false;
       });
+      if(graphical)renderGraphic();
     }
     apply(select.value, true);
     select.addEventListener('change', function () { apply(select.value, false); });
     taxonomy.addEventListener('click', function (event) {
       if (event.target.closest('summary.taxonomy-term') && taxonomy.dataset.taxonomyView !== 'collapsible') event.preventDefault();
     });
+    var full=taxonomy.querySelector('[data-taxonomy-fullscreen]');full.hidden=false;
+    full.addEventListener('click',function(){
+      if(taxonomy.closest('dialog'))return;
+      var placeholder=document.createComment('taxonomy position'), dialog=document.createElement('dialog');
+      dialog.className='taxonomy-dialog';dialog.setAttribute('aria-label',taxonomy.getAttribute('aria-label'));
+      var close=document.createElement('button');close.type='button';close.className='taxonomy-dialog-close';close.textContent='Stäng ×';
+      var previousOverflow=document.body.style.overflow;
+      taxonomy.before(placeholder);dialog.append(close,taxonomy);document.body.append(dialog);full.hidden=true;
+      function restore(){placeholder.replaceWith(taxonomy);full.hidden=false;document.body.style.overflow=previousOverflow;dialog.remove();full.focus();renderGraphic();}
+      dialog.addEventListener('close',restore,{once:true});close.addEventListener('click',function(){dialog.close();});
+      dialog.addEventListener('click',function(e){if(e.target===dialog)dialog.close();});
+      dialog.showModal();document.body.style.overflow='hidden';close.focus();renderGraphic();
+    });
+    var frame=0;
+    function scheduleRender(){cancelAnimationFrame(frame);frame=requestAnimationFrame(renderGraphic);}
+    new ResizeObserver(scheduleRender).observe(taxonomy);
+    window.addEventListener('resize',scheduleRender);
   });
 });

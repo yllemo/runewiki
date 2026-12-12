@@ -79,6 +79,7 @@ class Router
             $do === 'metadata' => 'metadata',
             $do === 'taxonomy' => 'taxonomy',
             $do === 'table' => 'table',
+            $do === 'table-save' && $method === 'POST' => 'table-save',
             $do === 'colab' => 'colab',
             $do === 'reader' => 'reader',
             $do === 'focus' => 'focus',

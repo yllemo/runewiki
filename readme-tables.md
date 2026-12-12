@@ -95,3 +95,62 @@ otillgänglig tabell ger 404 i API:t; ogiltiga parametrar ger 400.
 I artikelvyn finns diskreta CSV/JSON-länkar och en kopieringsknapp under
 exporterbara tabeller. Kopieringsknappen kopierar CSV-länken. Kontrollerna
 visas inte vid utskrift eller i separat läs-/presentationsläge.
+
+
+### Tabell i helskärm med Markdown-kod
+
+Klicka på **⛶ Förstora** under en tabell i artikeln. Lightboxen visar tabellen med kodpanelen dold från start. **Visa kod**
+öppnar Markdown-koden bredvid (staplad på mobil). **Dölj kod** ger
+hela bredden till tabellen; **Kopiera kod** kopierar Markdown, inklusive
+`:::table namn` för namngivna tabeller. Koden är skrivskyddad.
+Stäng med **Esc** eller **Stäng**. Endast innehåll du får läsa följer med.
+
+
+### Formatera tabellen i lightboxen
+
+Välj **Sortera efter**, stigande/fallande och **Gruppera efter**. Under
+**Kolumner** kan du dölja kolumner och ändra deras ordning med pilarna.
+**Återställ vy** återgår till ursprunglig ordning och visar alla kolumner.
+Sortering jämför visad text med svensk, numerisk ordning; celler typas inte
+om till datum eller tal.
+
+**Exportera vy (CSV)** tar med synliga kolumner i vald ordning och sortering.
+Grupprubriker är visuella; CSV innehåller dataraderna i grupperad ordning.
+Exporten använder visad text, UTF-8/BOM och semikolon samt skydd mot formler.
+Artikelns vanliga API/exportlänkar fortsätter ge hela ursprungstabellen.
+
+**Spara format i artikeln** kräver redigeringsrätt och sparar en dold
+`runewiki-table-view`-kommentar i Markdown. Rader och dolda kolumner raderas
+inte. Formatet används i artikelvyn och lightboxen efter omladdning.
+Sparning kontrollerar CSRF och artikelversion och skapar historik som vanlig
+redigering. Identiska tabeller eller filtrerade tabeller som inte matchar
+råfilen måste hanteras i artikelredigeraren. Om själva tabellinnehållet ändras
+slutar dess gamla vyinställningar gälla; välj och spara formatet på nytt.
+
+
+### Redigera celler och klistra in från Excel
+
+Med redigeringsbehörighet kan du klicka på en cell eller kolumnrubrik i
+lightboxen. **Enter** eller lämna cellen för att behålla ändringen i utkastet;
+**Esc** avbryter cellredigeringen. Befintlig Markdown i celler kan redigeras
+som källtext. **Spara tabell i artikeln** skriver ändringarna till filen och
+laddar om artikeln. Samma behörighet, CSRF, versionskontroll och historik som
+vanlig redigering gäller.
+
+Kopiera ett cellområde i Excel, välj **Klistra in Excel** och tryck Ctrl+V.
+Du kan också klistra in ett tabellområde direkt i tabellvyn. Välj om första
+raden är rubriker och tryck **Ersätt hela tabellen**. Det ersätter utkastet;
+filen ändras först när du sparar. Tomma celler och citerade värden stöds.
+Radbrytningar inuti en Excel-cell blir blanksteg. Excel-formatering, formler
+som körbar logik och sammanslagna celler importeras inte; textvärden används.
+
+Verktygsraden har **+ Rad**, **+ Kolumn**, **Ta bort vald rad** och **Ångra**
+för de senaste 30 dataändringarna. Klicka på en cell för att välja dess rad.
+Varje kolumn har ett textfilter under rubriken; lämna filterfältet för att
+uppdatera vyn. Filter sparas med formatet och används vid CSV-export av vyn.
+Dolda/filtrerade rader finns kvar vid sparning av tabellen. Vid inklistring av
+en helt ny tabell återställs sortering, gruppering och kolumnval.
+
+Gränser: 100 kolumner, 10000 datarader och sidans vanliga storleksgräns.
+Data sparas som Markdown, inte som en Excel-arbetsbok. Ändringar som inte
+sparats försvinner om sidan laddas om.

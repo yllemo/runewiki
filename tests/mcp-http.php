@@ -135,6 +135,18 @@ PHP);
     check(request($base.'/api/table?id=table-test')['status']===401,'Table API requires key');
     file_put_contents($fixture.'/content/locked-table.md',"---\nrequire_login: true\n---\n".$tableMd);
     check(!str_contains(request($base.'/locked-table?do=table&format=csv')['body'],'Public'),'Direct table respects page protection');
+    $viewTable="| ID | Name |\n| --- | --- |\n| 001 | Keep me |";
+    file_put_contents($fixture.'/content/table-view.md',"# View\n".$viewTable);
+    $viewRequest=['csrf_token'=>$csrf,'revision'=>hash('sha256',"# View\n".$viewTable),'original'=>$viewTable,'settings'=>json_encode(['order'=>[1,0],'hidden'=>[1],'sort'=>0,'direction'=>'desc','group'=>null])];
+    check(request($base.'/table-view?do=table-save','POST',$svgHeaders,http_build_query(array_replace($viewRequest,['csrf_token'=>'bad'])))['status']===403,'Table view save CSRF');
+    check(request($base.'/table-view?do=table-save','POST',$svgHeaders,http_build_query(array_replace($viewRequest,['revision'=>'old'])))['status']===409,'Table view stale revision');
+    check(request($base.'/table-view?do=table-save','POST',$svgHeaders,http_build_query($viewRequest))['status']===200,'Table view persists');
+    check(str_contains(file_get_contents($fixture.'/content/table-view.md'),$viewTable),'Saving view keeps hidden columns');
+    check(str_contains(request($base.'/table-view','GET',$svgHeaders)['body'],'&quot;hidden&quot;:[1]'),'Saved view reloads');
+    $dataSave=array_replace($viewRequest,['revision'=>hash('sha256',file_get_contents($fixture.'/content/table-view.md')),'settings'=>'{}','data'=>json_encode(['columns'=>['ID','Name'],'rows'=>[['003','Changed']]])]);
+    check(request($base.'/table-view?do=table-save','POST',$svgHeaders,http_build_query($dataSave))['status']===200,'Cell data save succeeds');
+    check(str_contains(file_get_contents($fixture.'/content/table-view.md'),'003 | Changed'),'New table data persisted');
+
     echo "PASS: admin content files login, CSRF, raw read, traversal and multipart upload\n";
     $diagramRaw = "---\ntitle: Diagram\ntags:\n  - test\n---\n# Diagram\n\n```mermaid\nflowchart LR\nA-->B\n```\n\nKeep this text.\n";
     file_put_contents($fixture . '/content/diagram.md', $diagramRaw);

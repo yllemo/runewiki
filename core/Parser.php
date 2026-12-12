@@ -25,7 +25,7 @@
 
 class Parser
 {
-    public const VERSION = '24';
+    public const VERSION = '27';
     private const CALLOUTS = [
         'simple' => '', 'info' => 'Information', 'note' => 'Notering',
         'tip' => 'Tips', 'important' => 'Viktigt', 'warning' => 'Varning',
@@ -33,6 +33,7 @@ class Parser
         'download' => 'Nedladdning', 'todo' => 'Att göra', 'success' => 'Klart',
         'tldr' => 'TLDR – summering', 'taxonomi' => 'Taxonomi', 'taxonomy' => 'Taxonomi', 'table' => 'Tabell',
     ];
+    private array $tableViews = [];
     private array $exportTables = [];
     private array $exportTaxonomies = [];
     private array $interwiki;
@@ -58,6 +59,13 @@ class Parser
         $markdown = str_replace(["\r\n", "\r"], "\n", $markdown);
         $markdown = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]/', '', $markdown);
         $markdown = $this->extractFencedCode($markdown);
+        $this->tableViews = [];
+        $visibleSettings = $this->filterAuthBlocks($markdown);
+        preg_match_all('/<!--runewiki-table-view (.*?)-->/s', $visibleSettings, $settings);
+        foreach ($settings[1] as $setting) {
+            $saved = json_decode($setting, true);
+            if (is_array($saved) && is_string($saved['table'] ?? null) && is_array($saved['view'] ?? null)) $this->tableViews[$saved['table']] = $saved['view'];
+        }
         // Author notes are invisible in rendered Markdown; code examples stay literal.
         $markdown = preg_replace_callback('/`[^`\n]+`|<!--.*?(?:-->|\z)/s',
             fn ($m) => str_starts_with($m[0], '<!--') ? '' : $m[0], $markdown);
@@ -203,14 +211,22 @@ class Parser
                     return $out . '</tr>';
                 };
                 $exportColumns = $this->tableCells($line); $exportRows = [];
+                $tableSource = [$line, $lines[$i + 1]];
                 $table = '<div class="md-table-scroll" role="region" aria-label="Tabell" tabindex="0"><table><thead>' . $row($line, 'th') . '</thead><tbody>';
                 $i += 2;
                 while ($i < $count && trim($lines[$i]) !== '' && str_contains($lines[$i], '|')) {
+                    $tableSource[] = $lines[$i];
                     $exportRows[] = array_slice(array_pad($this->tableCells($lines[$i]), count($align), ''), 0, count($align));
                     $table .= $row($lines[$i++], 'td');
                 }
                 $key = hash('sha256', serialize([$exportColumns, $exportRows]));
                 if (!empty($this->exportTables[$key])) $table = str_replace('<div class="md-table-scroll"', '<div data-export-table="' . Helpers::e(array_shift($this->exportTables[$key])) . '" class="md-table-scroll"', $table);
+                $savedView = $this->tableViews[TableViewDocument::key(implode("\n", $tableSource))] ?? [];
+                try { $savedView = TableViewDocument::validate($savedView, count($align)); }
+                catch (InvalidArgumentException) { $savedView = TableViewDocument::validate([], count($align)); }
+                $table = '<div data-table-cells="' . Helpers::e(json_encode(['columns' => $exportColumns, 'rows' => $exportRows], JSON_THROW_ON_ERROR)) . '" ' . substr($table, 5);
+                $table = '<div data-table-key="' . TableViewDocument::key(implode("\n", $tableSource)) . '" data-table-view="' . Helpers::e(json_encode($savedView, JSON_THROW_ON_ERROR)) . '" ' . substr($table, 5);
+                $table = '<div data-table-source="' . Helpers::e(implode("\n", $tableSource)) . '" ' . substr($table, 5);
                 $html[] = $table . '</tbody></table></div>';
                 continue;
             }

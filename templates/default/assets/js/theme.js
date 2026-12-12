@@ -438,3 +438,131 @@ document.addEventListener('DOMContentLoaded', function () {
     window.addEventListener('resize',scheduleRender);
   });
 });
+
+// Table presentation settings retain all original article data.
+document.addEventListener('DOMContentLoaded', function () {
+  document.querySelectorAll('[data-export-page] .md-table-scroll[data-table-source]').forEach(function (tableBlock) {
+    var original=tableBlock.querySelector('table').cloneNode(true);
+    original.querySelectorAll('[id]').forEach(function(el){el.removeAttribute('id');});
+    var cellData=JSON.parse(tableBlock.dataset.tableCells||'null');
+    var dirtyData=false, undo=[];
+    var columns=Array.from(original.querySelectorAll('thead th'));
+    var rows=Array.from(original.querySelectorAll('tbody tr'));
+    var defaults={order:columns.map(function(_,i){return i;}),hidden:[],sort:null,direction:'asc',group:null};
+    var state=Object.assign({},defaults,JSON.parse(tableBlock.dataset.tableView||'{}'));
+    state.filters=Object.assign({},state.filters||{});
+    if(!cellData)cellData={columns:columns.map(function(c){return c.textContent;}),rows:rows.map(function(r){return Array.from(r.cells).map(function(c){return c.textContent;});})};
+    function snapshot(){undo.push({data:JSON.parse(JSON.stringify(cellData)),html:original.outerHTML,state:JSON.parse(JSON.stringify(state)),dirty:dirtyData});if(undo.length>30)undo.shift();}
+    function rebuild(){original=document.createElement('table');var h=original.createTHead().insertRow();cellData.columns.forEach(function(value){var c=document.createElement('th');c.scope='col';c.textContent=value;h.append(c);});var b=original.createTBody();cellData.rows.forEach(function(values){var r=b.insertRow();values.forEach(function(value){r.insertCell().textContent=value;});});columns=Array.from(original.querySelectorAll('thead th'));rows=Array.from(original.querySelectorAll('tbody tr'));}
+    var collator=new Intl.Collator('sv',{numeric:true,sensitivity:'base'});
+    function text(row,i){return row.cells[i]?row.cells[i].textContent.trim():'';}
+    function visible(){return state.order.filter(function(i){return !state.hidden.includes(i);});}
+    function sorted(){return rows.filter(function(row){return Object.keys(state.filters).every(function(i){return text(row,Number(i)).toLocaleLowerCase('sv').includes(String(state.filters[i]).toLocaleLowerCase('sv'));});}).map(function(row,i){return {row:row,index:i};}).sort(function(a,b){
+      if(state.group!==null){var g=collator.compare(text(a.row,state.group),text(b.row,state.group));if(g)return g;}
+      if(state.sort!==null){var c=collator.compare(text(a.row,state.sort),text(b.row,state.sort));if(c)return state.direction==='desc'?-c:c;}
+      return a.index-b.index;
+    }).map(function(entry){return entry.row;});}
+    function render(target){
+      var table=document.createElement('table'),head=table.createTHead().insertRow(),body=table.createTBody(),indices=visible(),group;
+      indices.forEach(function(i){var cell=columns[i].cloneNode(true);cell.dataset.column=i;head.append(cell);});
+      sorted().forEach(function(row){
+        if(state.group!==null&&group!==text(row,state.group)){group=text(row,state.group);var title=body.insertRow(),cell=document.createElement('th');cell.colSpan=indices.length;cell.scope='rowgroup';cell.className='table-group-label';cell.textContent=columns[state.group].textContent+': '+(group||'(tomt)');title.append(cell);}
+        var tr=body.insertRow();indices.forEach(function(i){var cell=row.cells[i]?row.cells[i].cloneNode(true):document.createElement('td');cell.dataset.column=i;cell.dataset.row=rows.indexOf(row);tr.append(cell);});
+      });
+      target.replaceChildren(table);
+    }
+    render(tableBlock);
+    var toolbar=tableBlock.nextElementSibling;
+    if(!toolbar || !toolbar.classList.contains('wiki-export-tools')) {toolbar=document.createElement('div');toolbar.className='wiki-export-tools';tableBlock.after(toolbar);}
+    var open=document.createElement('button');open.type='button';open.textContent='⛶ Förstora';open.title='Visa och formatera tabell';toolbar.prepend(open);
+    open.addEventListener('click',function(){
+      var dialog=document.createElement('dialog');dialog.className='table-dialog';dialog.setAttribute('aria-label','Tabell och Markdown-kod');
+      function button(label,fn){var b=document.createElement('button');b.type='button';b.textContent=label;b.addEventListener('click',fn);return b;}
+      var header=document.createElement('div');header.className='table-dialog-toolbar';
+      var heading=document.createElement('h2'),named=tableBlock.closest('.wiki-named-table');heading.textContent=named?named.getAttribute('aria-label'):'Tabell';
+      var status=document.createElement('span');status.setAttribute('role','status');
+      var body=document.createElement('div');body.className='table-dialog-body code-hidden';
+      var preview=document.createElement('div');preview.className='table-dialog-preview wiki-body';preview.tabIndex=0;preview.setAttribute('role','region');preview.setAttribute('aria-label','Formaterad tabell');
+      var panel=document.createElement('label');panel.className='table-dialog-code';panel.hidden=true;panel.append('Markdown med vyinställningar (skrivskyddad)');
+      var code=document.createElement('textarea');code.readOnly=true;code.spellcheck=false;code.wrap='off';panel.append(code);
+      var toggle=button('Visa kod',function(){panel.hidden=!panel.hidden;body.classList.toggle('code-hidden',panel.hidden);toggle.textContent=panel.hidden?'Visa kod':'Dölj kod';toggle.setAttribute('aria-expanded',String(!panel.hidden));});toggle.setAttribute('aria-expanded','false');
+      var copy=button('Kopiera kod',async function(){try{if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(code.value);else{if(panel.hidden)toggle.click();code.select();if(!document.execCommand('copy'))throw Error('copy');copy.focus();}status.textContent='Kod kopierad';}catch(_){status.textContent='Visa koden och kopiera med Ctrl+C.';}});
+      var csv=button('Exportera vy (CSV)',function(){
+        var indices=visible();var data=[indices.map(function(i){return columns[i].textContent.trim();})].concat(sorted().map(function(row){return indices.map(function(i){return text(row,i);});}));
+        var csvText='\ufeff'+data.map(function(row){return row.map(function(value){if(/^[\s]*[=+@-]|^[\t\r\n]/u.test(value))value="'"+value;return '"'+value.replace(/"/g,'""')+'"';}).join(';');}).join('\r\n')+'\r\n';
+        var url=URL.createObjectURL(new Blob([csvText],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='tabell-vy.csv';document.body.append(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(url);},1000);
+      });
+      var configEl=document.getElementById('wiki-mermaid-editor');
+      var selectedRow=null;
+      preview.addEventListener('click',function(event){
+        var cell=event.target.closest('td[data-column],th[data-column]');
+        if(!cell||event.target.closest('input')||!configEl)return;
+        var col=Number(cell.dataset.column),row=cell.hasAttribute('data-row')?Number(cell.dataset.row):null;
+        if(row!==null)selectedRow=row;
+        var input=document.createElement('input');input.className='table-cell-editor';input.setAttribute('aria-label','Redigera cell');input.value=row===null?cellData.columns[col]:cellData.rows[row][col];
+        var before=input.value,done=false;cell.replaceChildren(input);input.focus();input.select();
+        function commit(cancel){if(done)return;done=true;if(!cancel&&input.value!==before){snapshot();if(row===null){cellData.columns[col]=input.value;columns[col].textContent=input.value;}else{cellData.rows[row][col]=input.value;rows[row].cells[col].textContent=input.value;}dirtyData=true;}update();}
+        input.addEventListener('blur',function(){commit(false);});
+        input.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();commit(false);}if(e.key==='Escape'){e.preventDefault();e.stopPropagation();commit(true);}});
+      });
+
+      var save=button('Spara format i artikeln',async function(){
+        save.disabled=true;
+        try{var config=JSON.parse(configEl.textContent);var url=new URL(tableBlock.closest('[data-export-page]').dataset.exportPage,location.origin);url.searchParams.set('do','table-save');
+          var form=new FormData();form.set('csrf_token',config.csrf);form.set('revision',config.revision);form.set('original',tableBlock.dataset.tableSource);form.set('settings',JSON.stringify(state));if(dirtyData)form.set('data',JSON.stringify(cellData));
+          var response=await fetch(url,{method:'POST',body:form,credentials:'same-origin'}),result=await response.json();if(!response.ok||!result.ok)throw Error(result.error||'Kunde inte spara.');
+          if(dirtyData){location.reload();return;}config.revision=result.revision;configEl.textContent=JSON.stringify(config);tableBlock.dataset.tableView=JSON.stringify(state);render(tableBlock);status.textContent='Format sparat. Alla ursprungliga data finns kvar.';
+        }catch(e){status.textContent=e.message;}finally{save.disabled=false;}
+      });save.hidden=!configEl;
+      var close=button('Stäng ×',function(){dialog.close();});header.append(heading,status,toggle,copy,csv,save,close);
+      var options=document.createElement('div');options.className='table-view-options';
+      function columnSelect(label,key){var wrapper=document.createElement('label');wrapper.append(label+' ');var select=document.createElement('select');select.setAttribute('aria-label',label);select.add(new Option('Ingen',''));columns.forEach(function(c,i){select.add(new Option(c.textContent.trim()||'Kolumn '+(i+1),String(i)));});select.value=state[key]===null?'':String(state[key]);select.addEventListener('change',function(){state[key]=select.value===''?null:Number(select.value);update();});wrapper.append(select);options.append(wrapper);return select;}
+      var sort=columnSelect('Sortera efter','sort');
+      var direction=document.createElement('select');direction.setAttribute('aria-label','Sorteringsriktning');direction.add(new Option('Stigande','asc'));direction.add(new Option('Fallande','desc'));direction.value=state.direction;direction.onchange=function(){state.direction=direction.value;update();};options.append(direction);
+      var group=columnSelect('Gruppera efter','group');
+      var columnPanel=document.createElement('details'),summary=document.createElement('summary');summary.textContent='Kolumner';columnPanel.append(summary);var columnList=document.createElement('div');columnList.className='table-column-list';columnPanel.append(columnList);options.append(columnPanel);
+      function drawColumns(){columnList.replaceChildren();state.order.forEach(function(i,pos){var row=document.createElement('div'),label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=!state.hidden.includes(i);check.onchange=function(){if(!check.checked&&visible().length===1){check.checked=true;status.textContent='Minst en kolumn måste visas.';return;}state.hidden=check.checked?state.hidden.filter(function(n){return n!==i;}):state.hidden.concat(i);update();};label.append(check,document.createTextNode(columns[i].textContent));row.append(label);[-1,1].forEach(function(delta){var b=button(delta<0?'←':'→',function(){var next=pos+delta;[state.order[pos],state.order[next]]=[state.order[next],state.order[pos]];drawColumns();update();});b.disabled=pos+delta<0||pos+delta>=state.order.length;b.setAttribute('aria-label',(delta<0?'Flytta vänster: ':'Flytta höger: ')+columns[i].textContent);row.append(b);});columnList.append(row);});}
+      options.append(button('Återställ vy',function(){state={filters:{},order:columns.map(function(_,i){return i;}),hidden:[],sort:null,direction:'asc',group:null};sort.value='';group.value='';direction.value='asc';drawColumns();update();}));
+
+      function reopen(){dialog.addEventListener('close',function(){open.click();},{once:true});dialog.close();}
+      if(configEl){
+        options.prepend(button('Klistra in Excel',function(){pasteDialog('');}));
+        options.append(button('+ Rad',function(){snapshot();cellData.rows.push(columns.map(function(){return '';}));dirtyData=true;rebuild();update();}));
+        options.append(button('+ Kolumn',function(){if(columns.length>=100){status.textContent='Högst 100 kolumner.';return;}snapshot();cellData.columns.push('Ny kolumn');cellData.rows.forEach(function(r){r.push('');});state.order.push(columns.length);dirtyData=true;rebuild();reopen();}));
+        options.append(button('Ta bort vald rad',function(){if(selectedRow===null){status.textContent='Klicka först på en cell i raden.';return;}snapshot();cellData.rows.splice(selectedRow,1);selectedRow=null;dirtyData=true;rebuild();update();}));
+        options.append(button('Ångra',function(){var previous=undo.pop();if(!previous){status.textContent='Inget att ångra.';return;}cellData=previous.data;state=previous.state;dirtyData=previous.dirty;var template=document.createElement('template');template.innerHTML=previous.html;original=template.content.firstElementChild;columns=Array.from(original.querySelectorAll('thead th'));rows=Array.from(original.querySelectorAll('tbody tr'));reopen();}));
+      }
+      function parseExcel(value){
+        value=value.replace(/\r\n/g,'\n').replace(/\r/g,'\n');
+        var grid=[],row=[],cell='',quoted=false;
+        for(var i=0;i<value.length;i++){var c=value[i];if(c==='"'&&(quoted||cell==='')){if(quoted&&value[i+1]==='"'){cell+='"';i++;}else quoted=!quoted;}else if(!quoted&&(c==='\t'||c==='\n')){row.push(cell);cell='';if(c==='\n'){grid.push(row);row=[];}}else cell+=c;}
+        if(quoted)throw Error('Ett citerat cellvärde saknar avslutning.');if(cell!==''||row.length) {row.push(cell);grid.push(row);}
+        if(!grid.length)throw Error('Klistra in celler från Excel.');
+        var width=Math.max.apply(null,grid.map(function(r){return r.length;}));
+        if(width>100||grid.length>10001||value.length>500000)throw Error('Högst 100 kolumner, 10000 datarader och 500 KB.');
+        return grid.map(function(r){while(r.length<width)r.push('');return r.map(function(v){return v.replace(/[\n\t]/g,' ');});});
+      }
+      function pasteDialog(initial){
+        var paste=document.createElement('dialog');paste.className='table-paste-dialog';paste.setAttribute('aria-label','Ersätt tabellen från Excel');
+        var title=document.createElement('h2');title.textContent='Klistra in från Excel';var help=document.createElement('p');help.textContent='Kopiera cellerna i Excel och klistra in här. Hela tabellen ersätts i utkastet. Befintliga data ändras först när du sparar tabellen.';
+        var input=document.createElement('textarea');input.setAttribute('aria-label','Celler från Excel');input.value=initial;
+        var label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=true;label.append(check,' Första raden innehåller kolumnrubriker');
+        var message=document.createElement('p');message.setAttribute('role','status');
+        var replace=button('Ersätt hela tabellen',function(){try{var grid=parseExcel(input.value);snapshot();cellData={columns:check.checked?grid.shift():grid[0].map(function(_,i){return 'Kolumn '+(i+1);}),rows:grid};dirtyData=true;rebuild();state={filters:{},order:columns.map(function(_,i){return i;}),hidden:[],sort:null,direction:'asc',group:null};paste.close();reopen();}catch(e){message.textContent=e.message;}});
+        var cancel=button('Avbryt',function(){paste.close();});paste.append(title,help,input,label,message,replace,cancel);document.body.append(paste);paste.addEventListener('close',function(){paste.remove();},{once:true});paste.showModal();input.focus();
+      }
+      preview.addEventListener('paste',function(e){if(!configEl||e.target.matches('textarea,.table-filter-row input'))return;var value=e.clipboardData.getData('text/plain');if(e.target.matches('input')&&!/[\t\r\n]/.test(value))return;if(value){e.preventDefault();pasteDialog(value);}});
+      var note=document.createElement('p');note.className='gbg-hint';note.textContent=configEl?'Klicka på en cell för att redigera. Enter sparar cellen, Esc avbryter. Spara tabell skriver ändringarna till artikeln.':'Filtrera, sortera och exportera den aktuella vyn.';
+      function update(){render(preview);save.textContent=dirtyData?'Spara tabell i artikeln':'Spara format i artikeln';
+        var filterRow=preview.querySelector('thead').insertRow();filterRow.className='table-filter-row';
+        visible().forEach(function(i){var cell=document.createElement('th'),input=document.createElement('input');input.type='search';input.placeholder='Filtrera…';input.setAttribute('aria-label','Filtrera '+columns[i].textContent);input.value=state.filters[i]||'';input.onchange=function(){state.filters[i]=input.value;update();};cell.append(input);filterRow.append(cell);});
+        var visibleCount=sorted().length;status.textContent=visibleCount+' av '+rows.length+' rader'+(dirtyData?' · Osparade celländringar':'');
+        var rawTable=tableBlock.dataset.tableSource;if(dirtyData){var encode=function(value){return value.replace(/`+[^`]*`+|\[\[.*?\]\]|\{\{.*?\}\}|\|/g,function(m){return m==='|'?'\\|':m;});};var line=function(r){return '| '+r.map(encode).join(' | ')+' |';};rawTable=[line(cellData.columns),line(columns.map(function(){return '---';}))].concat(cellData.rows.map(line)).join('\n');}code.value=(dirtyData?'':'<!--runewiki-table-view '+JSON.stringify({table:tableBlock.dataset.tableKey,view:state})+'-->\n')+rawTable;if(named)code.value=':::table '+named.getAttribute('aria-label')+'\n'+code.value+'\n:::';}
+      drawColumns();update();body.append(preview,panel);dialog.append(header,options,note,body);document.body.append(dialog);
+      var overflow=document.body.style.overflow;
+      dialog.addEventListener('close',function(){document.body.style.overflow=overflow;dialog.remove();render(tableBlock);open.focus();},{once:true});
+      dialog.addEventListener('click',function(e){if(e.target===dialog)dialog.close();});
+      dialog.showModal();document.body.style.overflow='hidden';close.focus();
+    });
+  });
+});

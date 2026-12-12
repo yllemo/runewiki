@@ -95,6 +95,7 @@ class Wiki
             'mermaid-save' => $this->handleMermaidSave($intent['id']),
             'svg'          => $this->handleSvg(),
             'view'         => $this->handleView($intent['id']),
+            'table-save'   => $this->handleTableSave($intent['id']),
             'table'        => $this->handleTable($intent['id']),
             'taxonomy'     => $this->handleTaxonomy($intent['id']),
             'metadata'     => $this->handleMetadata($intent['id']),
@@ -643,6 +644,27 @@ class Wiki
             || !Metadata::settings($this->root)['auto_timestamp']) return $raw;
         [$meta, $body] = FrontMatter::parse($raw, true);
         return FrontMatter::build(Metadata::stamp($meta, $body, $this->pages->load($id), $this->auth->currentUser()), $body);
+    }
+
+    private function handleTableSave(string $rawId): string
+    {
+        $id = new PageId($rawId);
+        if (!$this->canEditNamespace($id->namespace()) || !$this->canReadPage($id)) return $this->jsonResponse(['error' => 'Du saknar redigeringsbehörighet.'], 403);
+        if (!Helpers::verifyCsrf(is_string($_POST['csrf_token'] ?? null) ? $_POST['csrf_token'] : null)) return $this->jsonResponse(['error' => 'Ladda om sidan och försök igen.'], 403);
+        $page = $this->pages->load($id);
+        if (!$page) return $this->jsonResponse(['error' => 'Sidan finns inte.'], 404);
+        if (!is_string($_POST['revision'] ?? null) || !hash_equals(hash('sha256', $page['raw']), $_POST['revision'])) return $this->jsonResponse(['error' => 'Sidan har ändrats. Ladda om den innan du sparar.'], 409);
+        try {
+            $view = is_string($_POST['settings'] ?? null) ? json_decode($_POST['settings'], true, 16, JSON_THROW_ON_ERROR) : null;
+            $raw = isset($_POST['data'])
+                ? TableViewDocument::replaceData($page['raw'], $_POST['original'] ?? null, is_string($_POST['data']) ? json_decode($_POST['data'], true, 32, JSON_THROW_ON_ERROR) : null, $view)
+                : TableViewDocument::replace($page['raw'], $_POST['original'] ?? null, $view);
+        } catch (InvalidArgumentException|JsonException $e) { return $this->jsonResponse(['error' => $e->getMessage()], 422); }
+        $_POST['body'] = $raw;
+        $result = $this->handleSave($rawId);
+        if ($result !== '') return $this->jsonResponse(['error' => 'Kunde inte spara. Använd artikelredigeraren.'], 422);
+        header_remove('Location');
+        return $this->jsonResponse(['ok' => true, 'revision' => hash('sha256', $this->pages->load($id)['raw'])]);
     }
 
     private function handleMermaidSave(string $rawId): string

@@ -42,6 +42,17 @@ runewiki/
 +-- tests/         Funktions-, HTTP- och webbläsartester
 ```
 
+## Valfri Git-synk
+
+Webbservern läser och sparar i samma mappar i båda lagringslägena.
+`bin/git-sync.php` körs separat. Jobbet hämtar grenens senaste commit och
+jämför lokala filer och fjärrfiler med den senaste gemensamma versionen.
+Git-indexet återanvänder oförändrade filer. Under den lokala jämförelsen
+och uppdateringen väntar wikins skrivande anrop på ett fillås. Hämtning
+och push sker utanför det låset. Inkommande ändringar tömmer sidcachen.
+
+Se [installation](readme-git-sync.md) och [konflikthantering](readme-git.md).
+
 ## Tre sätt att arbeta med innehållet
 
 | Väg | Vad händer? |

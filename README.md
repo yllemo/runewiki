@@ -82,6 +82,14 @@ ZIP, SVG och externa inloggningsmetoder kräver ytterligare PHP-tillägg.
 [Installationsguiden](GETTING_STARTED.md) beskriver kraven, första kontot
 och driftsättning med Apache.
 
+## Git som lagring för sidor och media
+
+Lokal mapp är standard. Under **Admin → Lagring** kan du aktivera
+[tvåvägssynk med GitHub eller GitLab](readme-git.md). Sidvisningar läser
+lokala filer och ett schemalagt jobb skickar och hämtar ändringar.
+Följ [installationsguiden för Git-synk](readme-git-sync.md) för att konfigurera
+repo, åtkomst och schemaläggning på Linux eller Windows.
+
 ## En artikel är en fil
 
 Spara exempelvis `content/team/start.md`:
@@ -210,6 +218,7 @@ i Ctrl+Space. CSV/JSON och kopiera exportlänk finns direkt under tabellen.
 | Förstå lagring, rendering och AI-anslutningar | [Arkitekturöversikt](ARCHITECTURE.md) |
 | Ansluta en MCP-klient | [MCP-guiden](readme-mcp.md) |
 | Konfigurera OIDC eller AD | [Inloggningsguiden](readme-auth.md) |
+| Synka Markdown och bilder med Git | [Sätt upp Git-synk](readme-git-sync.md) |
 | Flytta en wiki mellan installationer | [Export och import](readme-import.md) |
 | Hitta en inställning eller syntaxdetalj | [Handboken](HANDBOOK.md) |
 | Hitta alla guider | [Dokumentationsindex](DOCUMENTATION.md) |

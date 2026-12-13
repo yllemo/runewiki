@@ -84,6 +84,13 @@ Innan du öppnar installationen för andra: konfigurera konton och behörigheter
 och kontrollera åtkomsten som utloggad besökare. Sätt `require_login: true`
 på sidor som kräver inloggning; se [sidåtkomst](readme-page-access.md).
 
+## 6. Synka med Git om du vill
+
+Standardinstallationen använder lokala mappar och behöver ingen Git-server.
+Vill du spara sidor och bilder i ett privat repo följer du
+[installationsguiden för Git-synk](readme-git-sync.md). Behåll den lokala
+arbetskopian mellan omstarter och driftsättningar.
+
 ## Säkerhetskopiera rätt saker
 
 ```text

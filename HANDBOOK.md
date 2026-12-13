@@ -13,6 +13,9 @@ och behörighetskontroll. Se [MCP-konfiguration och säkerhet](readme-mcp.md).
 
 ## Administrationsguider
 
+- [Installera Git-synk för GitHub och GitLab](readme-git-sync.md)
+- [Git-lagring, konflikter och återställning](readme-git.md)
+
 - [Extern inloggning: OpenID Connect/OAuth och lokalt AD](readme-auth.md)
 - [Export, ZIP-import och flytt till en annan installation](readme-import.md)
 - [MCP: personliga nycklar, klientanslutning och felsökning](readme-mcp.md)
@@ -664,6 +667,10 @@ kan fortfarande ha kontona som en ren `'användarnamn' => lösenord`-sträng
 tills du sätter egna grupper. Rör aldrig hasharna för hand.
 
 ## CLI
+
+För Git-lagring kör du `php bin/git-sync.php` som ett separat schemalagt jobb.
+Kontrollera senaste lyckade synk under **Admin → Lagring**. I mappläge
+avslutas kommandot utan att kontakta något repo.
 
 ```bash
 php bin/cli.php clear-cache          # Töm data/cache/

@@ -9,6 +9,7 @@ spl_autoload_register(static function (string $class) use ($root): void {
     }
 });
 $started = microtime(true);
+GitStorage::writer($root);
 $raw = '';
 $mcpConfig = Helpers::loadConfig($root . '/config/mcp.php');
 try {

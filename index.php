@@ -66,6 +66,7 @@ spl_autoload_register(function (string $class) use ($root) {
 });
 
 $config = require $root . '/config/config.php';
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') GitStorage::writer($root);
 
 $wiki = new Wiki($config, $root);
 $wiki->run();

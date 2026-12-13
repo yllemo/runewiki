@@ -59,6 +59,8 @@ if (!$auth->userExists($currentUser)) {
 header('Cache-Control: no-store');
 $mcpKeys = new McpKeys($root . '/data/users/mcp', $auth);
 $newMcpKey = null;
+$canConfigureGit = in_array('admin', $auth->groupsFor($currentUser), true);
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') GitStorage::writer($root);
 
 if (($_GET['do'] ?? '') === 'content_files') require __DIR__ . '/content-files-api.php';
 
@@ -233,7 +235,7 @@ function removeExistingLogo(string $imgDir, string $type, ?string $keepExtension
 $errors  = [];
 $success = null;
 
-$validTabs = ['konto', 'mcp', 'metadata', 'anvandare', 'auth', 'texter', 'webbplats'];
+$validTabs = ['konto', 'mcp', 'metadata', 'anvandare', 'auth', 'texter', 'webbplats', 'lagring'];
 $activeTab = in_array($_POST['active_tab'] ?? '', $validTabs, true) ? $_POST['active_tab'] : 'konto';
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
@@ -241,6 +243,17 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 
     if (!Helpers::verifyCsrf($_POST['csrf_token'] ?? null)) {
         $errors[] = $strings['login_error_csrf'];
+    } elseif ($action === 'save_storage') {
+        try {
+            if (!$canConfigureGit || !$auth->verifyPassword($currentUser, (string) ($_POST['storage_password'] ?? ''))) {
+                throw new RuntimeException('Gruppen admin och ditt lokala wikilösenord krävs.');
+            }
+            $enabled = ($_POST['storage'] ?? '') === 'git';
+            (new GitStorage($root))->configure($enabled, trim($_POST['git_url'] ?? ''), trim($_POST['git_branch'] ?? ''));
+            $success = $enabled ? 'Git är valt. Nästa körning av bin/git-sync.php synkar filerna.' : 'Mapplagring är vald. Lokala filer finns kvar.';
+        } catch (RuntimeException $e) {
+            $errors[] = $e->getMessage();
+        }
     } elseif ($action === 'save_external_auth') {
         try {
             if (!$auth->verifyPassword($currentUser, (string) ($_POST['auth_password'] ?? ''))) throw new RuntimeException('Ange ditt lokala wikilösenord för att ändra inloggningsinställningar.');
@@ -581,10 +594,49 @@ ob_start();
 <?php
 $tabLabels = ['filer' => 'Content-filer', 'konto' => 'Mitt lösenord', 'mcp' => 'Min MCP-nyckel', 'metadata' => 'Metadata', 'anvandare' => 'Användare', 'auth' => 'Inloggning', 'texter' => 'Texter', 'webbplats' => 'Webbplats'];
 ?>
+<?php $tabLabels['lagring'] = 'Lagring'; ?>
 <div class="gbg-admin-tabs" role="tablist">
     <?php foreach ($tabLabels as $tabKey => $tabLabel): ?>
         <button type="button" class="gbg-admin-tab<?= $tabKey === $activeTab ? ' active' : '' ?>" data-tab="<?= Helpers::e($tabKey) ?>"><?= Helpers::e($tabLabel) ?></button>
     <?php endforeach; ?>
+</div>
+
+<div class="gbg-admin-panel" data-panel="lagring" <?= $activeTab === 'lagring' ? '' : 'hidden' ?>>
+    <h2>Lagring av Markdown och media</h2>
+    <?php if (!$canConfigureGit): ?>
+        <p>Du behöver tillhöra gruppen admin för att konfigurera Git.</p>
+    <?php else:
+        $storage = new GitStorage($root);
+        $gitSettings = $storage->read();
+        $gitStatus = $storage->read('status');
+    ?>
+    <p>Git använder lokala filer för snabba sidvisningar. Schemalägg <code>php bin/git-sync.php</code> varje minut på servern med Git-åtkomst för läsning och skrivning.</p>
+    <?php if ($gitSettings): ?>
+        <p>Senaste lyckade synk (UTC) <?= isset($gitStatus['success']) ? gmdate('Y-m-d H:i:s', $gitStatus['success']) : '– väntar på första synk' ?>
+            <code><?= Helpers::e(substr($gitStatus['commit'] ?? '', 0, 12)) ?></code></p>
+        <?php if (!empty($gitStatus['error'])): ?>
+            <p role="alert" class="gbg-admin-error"><?= Helpers::e($gitStatus['error']) ?></p>
+        <?php endif; ?>
+    <?php endif; ?>
+    <form method="post" class="gbg-admin-form">
+        <input type="hidden" name="csrf_token" value="<?= Helpers::e(Helpers::csrfToken()) ?>">
+        <input type="hidden" name="active_tab" value="lagring">
+        <input type="hidden" name="action" value="save_storage">
+        <label>Lagringssätt
+            <select name="storage">
+                <option value="folder">Lokal mapp (standard)</option>
+                <option value="git" <?= $gitSettings ? 'selected' : '' ?>>Git (GitHub eller GitLab)</option>
+            </select>
+        </label>
+        <p>Använd ett privat, betrott repo. Första synken skickar även befintliga och åtkomstskyddade sidor samt bilder. Ändringar och raderingar synkas åt båda håll.</p>
+        <label>SSH- eller HTTPS-adress utan lösenord eller token
+            <input type="text" name="git_url" placeholder="git@github.com:organisation/wiki.git" value="<?= Helpers::e($gitSettings['url'] ?? '') ?>">
+        </label>
+        <label>Gren <input type="text" name="git_branch" value="<?= Helpers::e($gitSettings['branch'] ?? 'main') ?>"></label>
+        <label>Ditt lokala wikilösenord <input type="password" name="storage_password" autocomplete="current-password" required></label>
+        <button class="gbg-btn gbg-btn-primary" type="submit">Spara lagring</button>
+    </form>
+    <?php endif; ?>
 </div>
 
 <div class="gbg-admin-panel" data-panel="filer" hidden>

@@ -6,6 +6,7 @@ spl_autoload_register(static function (string $class) use ($root): void {
     if (preg_match('/^[A-Za-z][A-Za-z0-9]*$/D', $class) && is_file($root . '/core/' . $class . '.php')) require_once $root . '/core/' . $class . '.php';
 });
 try {
+    GitStorage::writer($root);
     $auth = new Auth($root . '/data/users/users.php', true, 30, false);
     $keys = new McpKeys($root . '/data/users/mcp', $auth);
     $content = new McpContent($root . '/content', $auth,

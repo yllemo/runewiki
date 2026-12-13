@@ -504,6 +504,11 @@ ingen växling. Samma nycklar skickas med av `chat/index.php` och
 
 ## CLI
 
+För [Git-synk](readme-git-sync.md) läser `core/GitStorage.php` inställningar
+och hanterar status och lås. `core/GitSync.php` jämför filversioner och
+kör Git. Under `data/git/` ligger lokala inställningar, status och ett
+separat Git-repo per adress, gren och mediamapp.
+
 ```bash
 php bin/cli.php clear-cache          # Tömmer data/cache/ (alla underkataloger)
 php bin/cli.php list-pages           # Listar alla sid-ID:n i content/
@@ -511,6 +516,7 @@ php bin/cli.php create-user <namn>   # Skapar/uppdaterar en inloggningsanvändar
 php bin/cli.php delete-user <namn>   # Tar bort en inloggningsanvändare
 php bin/cli.php list-users           # Listar alla inloggningsanvändare
 php bin/cli.php help
+php bin/git-sync.php                 # Kör en synkomgång i Git-läge
 ```
 
 ---

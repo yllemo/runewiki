@@ -33,6 +33,7 @@ spl_autoload_register(function (string $class) use ($root) {
 
 $config  = require $root . '/config/config.php';
 $command = $argv[1] ?? 'help';
+GitStorage::writer($root);
 
 match ($command) {
     'clear-cache'  => cmdClearCache($root, $config),

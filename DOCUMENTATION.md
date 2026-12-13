@@ -20,6 +20,9 @@
 
 ## Installera och administrera
 
+- [Sätt upp Git-synk](readme-git-sync.md) — GitHub, GitLab, första körningen och schemaläggning.
+- [Git i drift](readme-git.md) — filurval, återställning och konflikter.
+
 - [Inloggning](readme-auth.md) — OIDC/OAuth och lokalt AD/LDAP.
 - [Åtkomst per sida](readme-page-access.md) — `require_login`, sökning och andra läsvägar.
 - [Export och import](readme-import.md) — ZIP, uppladdning i delar och flytt mellan installationer.

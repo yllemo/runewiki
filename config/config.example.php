@@ -28,6 +28,7 @@ return [
 
     // Uppladdad media (se config/media.php för filtyper/storlek)
     'media_dir'        => 'images',
+    // 'gitlab_host' => 'gitlab.example.org', // Tillåt även egen GitLab-server i Admin → Lagring.
 
     // Logotyper: /images/logos/... för uppladdade bilder, annars relativt
     // aktivt temas assets/ för standardlogotyper. Byts enklast via

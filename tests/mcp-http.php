@@ -41,6 +41,8 @@ try {
     file_put_contents($fixture . '/router.php', <<<'PHP'
 <?php
 $_SERVER['HTTPS'] = 'on'; // Simulate trusted TLS termination in the fixture only.
+putenv('GIT_ALLOW_PROTOCOL=file');
+putenv('GIT_CONFIG_GLOBAL=' . __DIR__ . '/test.gitconfig');
 $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
 if ($path === '/fixture-login') { session_start(); $_SESSION['runewiki_user'] = 'alice'; echo 'ok'; return; }
 return require __DIR__ . '/index.php';
@@ -86,6 +88,9 @@ PHP);
         'git_branch'=>'main', 'storage_password'=>'test-password', 'csrf_token'=>$csrf];
     $saveStorage = fn(array $fields) => request($base . '/admin/', 'POST', $svgHeaders, http_build_query($fields + $gitPost));
     $gitFile = $fixture . '/data/git/settings.json';
+    foreach (['git_test', 'git_sync'] as $action) {
+        check(str_contains($saveStorage(['action'=>$action])['body'], 'Gruppen admin krävs'), 'Git actions require admin');
+    }
     $saveStorage([]);
     check(!file_exists($gitFile), 'Only admins can enable Git');
     $auth->setUserGroups('alice', ['admin']);
@@ -97,6 +102,33 @@ PHP);
     check(str_contains($savedGit['body'], 'git@gitlab.com:team/docs/wiki.git') && is_file($gitFile), 'Enable GitLab storage');
     $saveStorage(['git_url'=>'https://github.com/org/wiki.git']);
     check(json_decode(file_get_contents($gitFile), true)['url'] === 'https://github.com/org/wiki.git', 'Select GitHub storage');
+    if (in_array('--git-only', $argv, true)) {
+        mkdir("$fixture/images");
+        copy("$repo/config/media.php", "$fixture/config/media.php");
+        $remote = "$fixture/remote.git";
+        $init = proc_open(['git', 'init', '--bare', '-q', $remote], [], $pipes);
+        check(proc_close($init) === 0, 'Initialize local test remote');
+        $url = str_replace('\\', '/', $remote);
+        file_put_contents("$fixture/test.gitconfig", "[url \"$url\"]\n insteadOf = https://github.com/org/wiki.git\n");
+        $statusFile = "$fixture/data/git/status.json";
+        $initial = file_get_contents($statusFile);
+        $saveStorage(['action'=>'git_sync', 'csrf_token'=>'wrong']);
+        check(file_get_contents($statusFile) === $initial, 'CSRF protects manual sync');
+        $test = $saveStorage(['action'=>'git_test']);
+        check(str_contains($test['body'], 'grenen main saknas') && file_get_contents($statusFile) === $initial, 'Read-only test on empty repo');
+        $manual = $saveStorage(['action'=>'git_sync']);
+        $status = json_decode(file_get_contents($statusFile), true);
+        check(str_contains($manual['body'], 'Synken lyckades') && $status['manual'] && $status['commit'], 'Manual push');
+        check(str_contains($saveStorage(['action'=>'git_test'])['body'], 'Grenen main är läsbar'), 'Read existing remote branch');
+        file_put_contents("$fixture/test.gitconfig", '');
+        $failure = $saveStorage(['action'=>'git_sync']);
+        check(str_contains($failure['body'], 'Synken misslyckades'), 'Show sync failure');
+        $saveStorage(['action'=>'git_test']);
+        $reloaded = request($base . '/admin/?tab=lagring', 'GET', ['Cookie: ' . $cookie]);
+        check(str_contains($reloaded['body'], 'Git ls-remote misslyckades') && str_contains($reloaded['body'], substr($status['commit'], 0, 12)), 'Keep last error and last success');
+        echo "PASS: Git connection test, manual sync, access controls and persistent status\n";
+        return;
+    }
     $saveStorage(['storage'=>'folder']);
     check(file_get_contents($gitFile) === '[]', 'Return to folder storage');
     $auth->setUserGroups('alice', ['editor']);
@@ -478,7 +510,8 @@ PHP);
     if (is_resource($process)) { proc_terminate($process); proc_close($process); }
     $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($fixture, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::CHILD_FIRST);
     foreach ($iterator as $file) {
-        if ($file->isDir() && !$file->isLink()) rmdir($file->getPathname()); else unlink($file->getPathname());
+        if ($file->isDir() && !$file->isLink()) rmdir($file->getPathname());
+        else { if (!$file->isLink()) chmod($file->getPathname(), 0600); unlink($file->getPathname()); }
     }
     rmdir($fixture);
 }

@@ -25,10 +25,14 @@ final class GitSync
         $env = [];
         $env['GIT_TERMINAL_PROMPT'] = '0';
         $env['GCM_INTERACTIVE'] = 'never';
-        $env['GIT_INDEX_FILE'] = $this->repo . ($building ? '/publish' : '/snapshot');
-        $cmd = ['git', '--git-dir=data/git/' . basename($this->repo), '--work-tree=' . $this->root,
-            '-c', 'core.autocrlf=false', '-c', 'user.name=RuneWiki', '-c', 'user.email=wiki@localhost', ...$args];
-        if ($args[0] === 'init') $cmd = ['git', ...$args];
+        $cmd = ['git', ...$args];
+        if ($args[0] === 'ls-remote') {
+            $cmd = ['git', '-c', 'http.lowSpeedLimit=1', '-c', 'http.lowSpeedTime=20', ...$args];
+        } elseif ($args[0] !== 'init') {
+            $env['GIT_INDEX_FILE'] = $this->repo . ($building ? '/publish' : '/snapshot');
+            $cmd = ['git', '--git-dir=data/git/' . basename($this->repo), '--work-tree=' . $this->root,
+                '-c', 'core.autocrlf=false', '-c', 'user.name=RuneWiki', '-c', 'user.email=wiki@localhost', ...$args];
+        }
         $previous = [];
         try {
             foreach ($env as $key => $value) {
@@ -40,7 +44,17 @@ final class GitSync
             foreach ($previous as $key => $value) putenv($value === false ? $key : "$key=$value");
         }
         if (!$proc || proc_close($proc) !== 0) {
-            throw new RuntimeException("Git $args[0] misslyckades. Kontrollera adress, åtkomst, gren och diskutrymme.");
+            // Never expose raw Git output, which may contain credentials.
+            rewind($err);
+            $detail = fread($err, 8192);
+            $hint = match (true) {
+                (bool) preg_match('/authentication failed|permission denied|could not read username/i', $detail) => 'Kontrollera Git-nyckel eller inloggning för kontot som kör jobbet.',
+                (bool) preg_match('/could not resolve|timed out|failed to connect/i', $detail) => 'Kontrollera servernamn och nätverksanslutning.',
+                str_contains($detail, 'Host key verification failed') => 'Kontrollera SSH-serverns värdnyckel.',
+                $args[0] === 'push' => 'Kontrollera skrivrätt och grenskydd. Kör igen om grenen nyligen ändrats.',
+                default => 'Kontrollera adress, åtkomst, gren och diskutrymme.',
+            };
+            throw new RuntimeException("Git $args[0] misslyckades. $hint");
         }
         rewind($out);
         return $stream ? $out : stream_get_contents($out);
@@ -130,6 +144,16 @@ final class GitSync
         }
     }
 
+    public function remoteHead(string $url, string $branch): string
+    {
+        $ref = "refs/heads/$branch";
+        $output = $this->git(['ls-remote', '--heads', $url, $ref]);
+        foreach (explode("\n", trim($output)) as $line) {
+            if (str_ends_with($line, "\t$ref")) return explode("\t", $line, 2)[0];
+        }
+        return '';
+    }
+
     public function sync(string $url, string $branch): string
     {
         $this->repo = $this->root . '/data/git/' . hash('sha256', "$url\0$branch\0" . $this->prefixes[1]);
@@ -137,7 +161,7 @@ final class GitSync
         if (!is_file("$this->repo/HEAD")) $this->git(['init', '--bare', $this->repo]);
         $ref = "refs/heads/$branch";
         $base = trim($this->git(['for-each-ref', '--format=%(objectname)', 'refs/wiki/base']));
-        $head = substr($this->git(['ls-remote', '--heads', $url, $ref]), 0, 40);
+        $head = $this->remoteHead($url, $branch);
         if (!$head && $base) throw new RuntimeException('Fjärrgrenen saknas. Återställ den före synk.');
         if ($head && $head !== $base) {
             $this->git(['fetch', '--no-tags', $url, "+$ref:refs/wiki/incoming"]);

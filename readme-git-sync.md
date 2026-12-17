@@ -70,7 +70,14 @@ läsåtkomst. Första pushen kräver att grenen tillåter direkt skrivning.
 
 ## 4. Prova båda riktningarna
 
-Kör jobbet manuellt innan du aktiverar schemat.
+Välj **Testa anslutning** under **Admin → Lagring**. Testet använder den
+sparade adressen och kontrollerar att webbservern kan läsa repot och hitta
+grenen. Ett tomt repo kan sakna grenen fram till första pushen.
+
+Välj **Synka nu** för att hämta och skicka ändringar direkt. Webbserverns
+systemkonto behöver Git, PHP-funktionen `proc_open` och egna åtkomsträttigheter
+om det skiljer sig från jobbets konto. Kör även följande kommando som
+jobbets konto innan du aktiverar schemat.
 
 ```sh
 php bin/git-sync.php

@@ -60,7 +60,11 @@ header('Cache-Control: no-store');
 $mcpKeys = new McpKeys($root . '/data/users/mcp', $auth);
 $newMcpKey = null;
 $canConfigureGit = in_array('admin', $auth->groupsFor($currentUser), true);
-if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') GitStorage::writer($root);
+// A manual sync takes the exclusive files lock itself. Editing APIs still need the shared lock.
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
+    && (isset($_GET['do']) || !in_array($_POST['action'] ?? '', ['git_test', 'git_sync'], true))) {
+    GitStorage::writer($root);
+}
 
 if (($_GET['do'] ?? '') === 'content_files') require __DIR__ . '/content-files-api.php';
 
@@ -236,13 +240,24 @@ $errors  = [];
 $success = null;
 
 $validTabs = ['konto', 'mcp', 'metadata', 'anvandare', 'auth', 'texter', 'webbplats', 'lagring'];
-$activeTab = in_array($_POST['active_tab'] ?? '', $validTabs, true) ? $_POST['active_tab'] : 'konto';
+$requestedTab = $_POST['active_tab'] ?? $_GET['tab'] ?? '';
+$activeTab = in_array($requestedTab, $validTabs, true) ? $requestedTab : 'konto';
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     $action = (string) ($_POST['action'] ?? '');
 
     if (!Helpers::verifyCsrf($_POST['csrf_token'] ?? null)) {
         $errors[] = $strings['login_error_csrf'];
+    } elseif ($action === 'git_test' || $action === 'git_sync') {
+        $activeTab = 'lagring';
+        try {
+            if (!$canConfigureGit) throw new RuntimeException('Gruppen admin krävs för Git.');
+            if (isset($_GET['do'])) throw new RuntimeException('Öppna Admin → Lagring.');
+            $storage = new GitStorage($root);
+            $success = $action === 'git_test' ? $storage->testConnection() : $storage->run(manual: true);
+        } catch (Throwable $e) {
+            $errors[] = $e instanceof RuntimeException ? $e->getMessage() : 'Oväntat Git-fel. Kontrollera PHP-loggen.';
+        }
     } elseif ($action === 'save_storage') {
         try {
             if (!$canConfigureGit || !$auth->verifyPassword($currentUser, (string) ($_POST['storage_password'] ?? ''))) {
@@ -250,7 +265,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             }
             $enabled = ($_POST['storage'] ?? '') === 'git';
             (new GitStorage($root))->configure($enabled, trim($_POST['git_url'] ?? ''), trim($_POST['git_branch'] ?? ''));
-            $success = $enabled ? 'Git är valt. Nästa körning av bin/git-sync.php synkar filerna.' : 'Mapplagring är vald. Lokala filer finns kvar.';
+            $success = $enabled ? 'Git-inställningarna är sparade. Testa anslutningen eller välj Synka nu.' : 'Mapplagring är vald. Lokala filer finns kvar.';
         } catch (RuntimeException $e) {
             $errors[] = $e->getMessage();
         }
@@ -608,15 +623,41 @@ $tabLabels = ['filer' => 'Content-filer', 'konto' => 'Mitt lösenord', 'mcp' => 
     <?php else:
         $storage = new GitStorage($root);
         $gitSettings = $storage->read();
-        $gitStatus = $storage->read('status');
+        $gitStatus = $storage->status();
+        $gitState = match (true) {
+            !empty($gitStatus['running']) => 'Synk pågår',
+            !empty($gitStatus['error']) => 'Synken misslyckades',
+            isset($gitStatus['success']) => 'Synken lyckades',
+            default => 'Ingen synk körd ännu',
+        };
     ?>
     <p>Git använder lokala filer för snabba sidvisningar. Schemalägg <code>php bin/git-sync.php</code> varje minut på servern med Git-åtkomst för läsning och skrivning.</p>
     <?php if ($gitSettings): ?>
-        <p>Senaste lyckade synk (UTC) <?= isset($gitStatus['success']) ? gmdate('Y-m-d H:i:s', $gitStatus['success']) : '– väntar på första synk' ?>
-            <code><?= Helpers::e(substr($gitStatus['commit'] ?? '', 0, 12)) ?></code></p>
-        <?php if (!empty($gitStatus['error'])): ?>
-            <p role="alert" class="gbg-admin-error"><?= Helpers::e($gitStatus['error']) ?></p>
+        <fieldset class="gbg-admin-fieldset">
+        <legend>Synkstatus</legend>
+        <p><strong><?= $gitState ?></strong>
+            · <a href="/admin/?tab=lagring">Uppdatera status</a></p>
+        <?php if (isset($gitStatus['attempt'])): ?>
+            <p>Senaste försök (<?= !empty($gitStatus['manual']) ? 'manuellt' : 'CLI' ?>) <?= gmdate('Y-m-d H:i:s', $gitStatus['attempt']) ?> UTC</p>
         <?php endif; ?>
+        <?php if (isset($gitStatus['success'])): ?>
+            <p>Senaste lyckade synk <?= gmdate('Y-m-d H:i:s', $gitStatus['success']) ?> UTC
+                <code><?= Helpers::e(substr($gitStatus['commit'] ?? '', 0, 12)) ?></code></p>
+        <?php endif; ?>
+        <?php if (!empty($gitStatus['error'])): ?>
+            <p role="alert" class="gbg-login-error"><?= Helpers::e($gitStatus['error']) ?></p>
+        <?php endif; ?>
+        <p>Åtgärderna använder sparade inställningar för <code><?= Helpers::e($gitSettings['url']) ?></code>
+            på grenen <code><?= Helpers::e($gitSettings['branch']) ?></code>.</p>
+        <p>Testet kontrollerar läsåtkomst. Synk för över ändringar och raderingar åt båda håll.</p>
+        <form method="post" action="/admin/" id="git-actions">
+            <input type="hidden" name="csrf_token" value="<?= Helpers::e(Helpers::csrfToken()) ?>">
+            <input type="hidden" name="active_tab" value="lagring">
+            <button type="submit" class="gbg-btn gbg-btn-outline" name="action" value="git_test">Testa anslutning</button>
+            <button type="submit" class="gbg-btn gbg-btn-primary" name="action" value="git_sync">Synka nu</button>
+            <span role="status"></span>
+        </form>
+        </fieldset>
     <?php endif; ?>
     <form method="post" class="gbg-admin-form">
         <input type="hidden" name="csrf_token" value="<?= Helpers::e(Helpers::csrfToken()) ?>">
@@ -1099,6 +1140,13 @@ $tabLabels = ['filer' => 'Content-filer', 'konto' => 'Mitt lösenord', 'mcp' => 
     }
     tabs.forEach(function (t) { t.addEventListener('click', function () { activate(t.dataset.tab); }); });
     activate(<?= json_encode($activeTab) ?>);
+    var git = document.getElementById('git-actions');
+    if (git) git.addEventListener('submit', function (event) {
+        if (git.hasAttribute('aria-busy')) { event.preventDefault(); return; }
+        git.setAttribute('aria-busy', 'true');
+        git.querySelector('[role=status]').textContent = event.submitter.value === 'git_test'
+            ? 'Testar anslutningen…' : 'Synkar filer…';
+    });
 })();
 </script>
 <?php

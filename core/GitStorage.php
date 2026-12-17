@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-/** The web process only writes settings. Git and its credentials belong to the CLI worker. */
+/** Admin actions and the CLI worker share settings, locks and sync status. */
 final class GitStorage
 {
     private string $dir;
@@ -65,27 +65,65 @@ final class GitStorage
         }
     }
 
-    public function run(): string
+    private function client(array $settings): GitSync
     {
-        if (!is_file("$this->dir/settings.json")) return 'Mapplagring';
+        $this->validate($settings['url'], $settings['branch']);
+        if (!function_exists('proc_open')) throw new RuntimeException('Git kräver att PHP tillåter proc_open.');
+        $config = require "$this->root/config/config.php";
+        $media = require "$this->root/config/media.php";
+        return new GitSync($this->root, $config['media_dir'] ?? 'images', $media['allowed_extensions']);
+    }
+
+    public function testConnection(): string
+    {
         $lock = $this->lock();
         $settings = $this->read();
+        if (!$settings) throw new RuntimeException('Spara Git-inställningarna först.');
+        $head = $this->client($settings)->remoteHead($settings['url'], $settings['branch']);
+        return $head
+            ? 'Anslutningen fungerar. Grenen ' . $settings['branch'] . ' är läsbar (' . substr($head, 0, 12) . ').'
+            : 'Repot är läsbart men grenen ' . $settings['branch'] . ' saknas. Kontrollera grennamnet före synk.';
+    }
+
+    public function status(): array
+    {
+        $status = $this->read('status');
+        if (!empty($status['running'])) {
+            $handle = fopen("$this->dir/worker.lock", 'r');
+            if ($handle && flock($handle, LOCK_SH | LOCK_NB)) {
+                $status = $this->read('status');
+                if (!empty($status['running'])) {
+                    $status['running'] = false;
+                    $status['error'] = 'Synken avbröts innan den kunde rapportera resultatet.';
+                }
+            }
+        }
+        return $status;
+    }
+
+    public function run(bool $manual = false): string
+    {
+        if (!$manual && !is_file("$this->dir/settings.json")) return 'Mapplagring';
+        $lock = $this->lock();
+        $settings = $this->read();
+        if (!$settings && $manual) throw new RuntimeException('Spara Git-inställningarna först.');
         if (!$settings) return 'Mapplagring';
         $status = $this->read('status');
         $status['attempt'] = time();
+        $status['manual'] = $manual;
+        $status['running'] = true;
+        $status['error'] = '';
+        $this->write('status', $status);
         try {
-            $this->validate($settings['url'], $settings['branch']);
-            $config = require "$this->root/config/config.php";
-            $media = require "$this->root/config/media.php";
-            $sync = new GitSync($this->root, $config['media_dir'] ?? 'images', $media['allowed_extensions']);
+            $sync = $this->client($settings);
             $status['commit'] = $sync->sync($settings['url'], $settings['branch']);
             $status['success'] = time();
-            $status['error'] = '';
             return 'Synk klar ' . $status['commit'];
         } catch (Throwable $e) {
-            $status['error'] = $e->getMessage();
+            $status['error'] = $e instanceof RuntimeException ? $e->getMessage() : 'Oväntat fel. Kontrollera PHP-loggen.';
             throw $e;
         } finally {
+            $status['running'] = false;
             $this->write('status', $status);
         }
     }

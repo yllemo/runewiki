@@ -28,6 +28,19 @@ från Git till en ny installation ska båda lokala mapparna finnas och vara
 tomma, även på exempelsidor. Återanvänd inte gammal synkstatus med en
 tom arbetskopia eftersom saknade filer då räknas som raderingar.
 
+## Synkstatus i admin
+
+Öppna **Admin → Lagring** och välj **Uppdatera status** för att se senaste
+försöket, om det startades manuellt eller via CLI, och eventuella fel.
+Tiderna visas i UTC. Vid fel finns tid och commit-id från den senaste
+lyckade synken kvar. **Testa anslutning** visar läsåtkomst och grenens
+status utan att ändra synkresultatet.
+
+**Synka nu** använder sparade inställningar och samma lås som det schemalagda
+jobbet. Vänta tills en pågående körning är klar. För stora överföringar kan
+du köra `php bin/git-sync.php` från terminalen för att undvika webbserverns
+tidsgräns.
+
 ## Drift och konflikter
 
 Efter första synken jämför jobbet varje fil med den senaste gemensamma

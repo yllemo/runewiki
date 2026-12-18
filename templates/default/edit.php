@@ -23,7 +23,10 @@ $mediaNsJson   = json_encode($pageId->namespace(), JSON_UNESCAPED_UNICODE);
             <label for="monaco-container">Innehåll (Markdown)</label>
             <div class="gbg-editor-toolbar-actions">
                 <?php if (!empty($okrTemplate)): ?>
-                <button type="button" id="editor-okr-btn" class="gbg-btn gbg-btn-outline" disabled><?= !empty($defaultDraft) ? 'Mall – OKR' : 'Lägg till OKR' ?></button>
+                <button type="button" id="editor-okr-btn" class="okr-editor-action" disabled>
+                    <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>
+                    <span><?= !empty($defaultDraft) ? 'Mall – OKR' : 'Lägg till OKR' ?></span>
+                </button>
                 <?php endif; ?>
                 <button type="button" id="editor-import-btn" class="gbg-btn gbg-btn-outline" disabled>Importera fil</button>
                 <button type="button" id="editor-fullscreen-btn" class="gbg-btn gbg-btn-outline" aria-pressed="false" disabled>Helskärm</button>
@@ -404,6 +407,9 @@ window.WIKI_MEDIA_NS  = <?= $mediaNsJson ?>;
             { label: 'OKR – mätetal (utfall/mål)', ins: '- [${1:0}/${2:20}] ${3:Antal genomförda intervjuer}', detail: 'Exempel: [12/20] ger 60 %' },
             { label: 'OKR – nyckelresultat med delsteg', ins: '## KR: ${1:Nyckelresultat}\n- [ ] ${2:Första delsteget}\n- [ ] ${3:Andra delsteget}', detail: 'Kryssrutorna ger tillsammans ett resultat' },
             { label: 'OKR – översikt', ins: '{{okr}}', detail: 'Alla läsbara mål. Filtrera med {{okr|period=2027-Q1|team=Produkt}}' },
+            { label: 'OKR – endast sammanfattning', ins: '{{okr|view=summary}}', detail: 'Samlat resultat utan målkort. Lägg till |groupBy=team för en grupptabell.' },
+            { label: 'OKR – kompakt lista', ins: '{{okr|view=compact|summary=false|limit=${1:5}|sort=${2|progress,title,period,owner,team,status,id|}|order=${3|asc,desc|}}}', detail: 'Visa ett urval med titel och procent. Lägst måluppfyllelse först som standard i exemplet.' },
+            { label: 'OKR – målkort med urval', ins: '{{okr|limit=${1:3}|details=${2|open,closed,hidden|}}}', detail: 'Välj antal mål och hur nyckelresultaten visas.' },
             { label: 'Button – länkknapp', ins: '{{button:${1:https://example.com}|${2:Öppna sidan}|${3|blue,green,red,purple,gray|}}}${0}', detail: 'Knapp i vald färg, öppnas i ny flik. Intern länk: /namespace/sida' },
             { label: 'iframe inbäddad sida', ins: '{{iframe:${1:https://example.com}|${2:Sidans titel}|${3:600}}}\n${0}', detail: 'Inbäddad sida med höjd i pixlar och länk till ny flik' },
             // Rubriker

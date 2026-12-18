@@ -36,7 +36,7 @@ window.WikiOkrEditor = function (editor, template, defaultDraft) {
         const change = plan(text());
         button.hidden = !change;
         button.disabled = !change;
-        button.textContent = change && change.fresh ? 'Mall – OKR' : 'Lägg till OKR';
+        button.querySelector('span').textContent = change && change.fresh ? 'Mall – OKR' : 'Lägg till OKR';
     }
     button.addEventListener('click', apply);
     refresh();

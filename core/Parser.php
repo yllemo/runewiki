@@ -50,8 +50,11 @@ class Parser
         $this->plugins    = $plugins;
     }
 
-    public function toHtml(string $markdown, bool $headingLinks = true): string
+    private array $okrRows = [];
+
+    public function toHtml(string $markdown, bool $headingLinks = true, array $okrRows = []): string
     {
+        $this->okrRows = $okrRows;
         $this->headingLinks = $headingLinks;
         $this->codeBlocks = [];
         $this->headingIds = [];
@@ -85,6 +88,10 @@ class Parser
             }
         } catch (InvalidArgumentException) {}
         $result = $this->renderBlocks($markdown);
+        if ($okrRows) {
+            $result = strtr($result, array_map(static fn($row) => '[' . $row['value'] . ']', $okrRows));
+            $this->okrRows = [];
+        }
         $result = $this->restoreCodeBlocks($result);
 
         if ($this->plugins) {
@@ -269,10 +276,19 @@ class Parser
                         if ($leading <= $indent) break;
                         $item[] = substr($lines[$i++], min($leading, $contentIndent));
                     }
-                    $task = preg_match('/^\[([ xX])\]\s+(.*)$/', $item[0], $check);
+                    $okr = null;
+                    if ($this->okrRows && preg_match('/^(OKR[a-f0-9]+R\d+Z)\s+/', $item[0], $marker)) {
+                        $okr = $this->okrRows[$marker[1]] ?? null;
+                        if ($okr) $item[0] = substr($item[0], strlen($marker[0]));
+                    }
+                    $task = !$okr && preg_match('/^\[([ xX])\]\s+(.*)$/', $item[0], $check);
                     if ($task) $item[0] = $check[2];
                     $body = $this->renderBlocks(implode("\n", $item));
                     $body = preg_replace('/^<p>(.*?)<\/p>/s', '$1', $body);
+                    if ($okr) {
+                        $list .= OkrView::resultRow($okr, $body);
+                        continue;
+                    }
                     $list .= '<li' . ($task ? ' class="md-task"' : '') . '>'
                         . ($task ? '<input type="checkbox" disabled aria-label="' . ($check[1] === ' ' ? 'Ej klar' : 'Klar') . '"' . ($check[1] !== ' ' ? ' checked' : '') . '> ' : '')
                         . $body . '</li>';

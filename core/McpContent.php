@@ -64,6 +64,19 @@ class McpContent
         }
         return ['pages' => $items, 'nextOffset' => $hasMore ? $offset + $limit : null];
     }
+    /** Archive links only. Closed objectives never contribute to a report. */
+    public function closedOkrs(array $identity): array
+    {
+        $links = [];
+        foreach ((new PageLoader($this->contentDir))->listAll() as $id) {
+            $page = $this->read($id, $identity);
+            if (!$page) continue;
+            [$meta] = FrontMatter::parse($page['markdown']);
+            if (Okr::isClosed($meta)) $links[] = ['id' => $id, 'title' => $page['title']];
+        }
+        return $links;
+    }
+
     public function okrs(array $identity, array $filters = [], int $offset = 0, ?int $limit = null): array
     {
         return Okr::report(new PageLoader($this->contentDir), function ($id) use ($identity) {

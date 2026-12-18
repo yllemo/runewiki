@@ -2,7 +2,7 @@
 /** Shared ifAuth handling for rendered pages and raw Markdown/API responses. */
 class MarkdownVisibility
 {
-    public static function filter(string $markdown, bool $authenticated): string
+    public static function filter(string $markdown, bool $authenticated, bool $preserveLines = false): string
     {
         $markdown = str_replace(["\r\n", "\r"], "\n", $markdown);
         // Match the parser's fenced examples. Preserve them verbatim, even with literal ifAuth markers.
@@ -26,6 +26,9 @@ class MarkdownVisibility
                 $visible[] = '';
             } elseif ($authenticated || $depth === 0) {
                 $visible[] = $line;
+            } elseif ($preserveLines) {
+                // Fenced blocks and comments were temporarily collapsed into a single token.
+                $visible[] = str_repeat("\n", substr_count(strtr($line, $protected), "\n"));
             }
         }
         return strtr(implode("\n", $visible), $protected);

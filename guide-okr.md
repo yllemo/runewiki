@@ -155,11 +155,11 @@ uppmätta värdet i veckologgen.
 ```markdown
 # Våra mål för första kvartalet
 
-{{okr|period=2027-Q1|groupBy=team}}
+{{okr|period=2027-Q1|view=summary|groupBy=team}}
 
 ## Aktiva mål i produktteamet
 
-{{okr|period=2027-Q1|team=Produkt|status=aktiv}}
+{{okr|period=2027-Q1|team=Produkt|status=aktiv|summary=false|limit=5|sort=progress}}
 ```
 
 Spara och fäll ut **Visa nyckelresultat** under ett mål för att se
@@ -168,16 +168,57 @@ antalet nyckelresultat skiljer sig. Mål utan resultat syns men ingår
 inte i snittet. Under **Admin → OKR** kan du prova olika filter och
 gruppera efter team, period, ansvarig eller status.
 
+Överst i exemplet syns kvartalets snitt och en tabell per team. Under
+tabellen visas högst fem aktiva mål för Produkt med lägst måluppfyllelse
+först. Ändra `limit=5` för att visa fler eller färre kort.
+
+### Välj hur mycket som ska synas
+
+| Jag vill visa … | Skriv på en egen rad |
+| --- | --- |
+| Bara sammanfattningen | `{{okr|view=summary}}` |
+| Sammanfattningen och tre mål | `{{okr|limit=3}}` |
+| Bara fem titlar med förloppsstaplar | `{{okr|view=compact|summary=false|limit=5}}` |
+| De tre mål som kommit längst | `{{okr|sort=progress|order=desc|limit=3}}` |
+| Mål 6–10 i titelordning | `{{okr|sort=title|offset=5|limit=5}}` |
+| Två målkort med öppna nyckelresultat | `{{okr|limit=2|details=open}}` |
+
+Tryck **Ctrl+Space** på en tom rad och skriv **OKR** för att välja
+en färdig vy. [OKR-referensen](readme-okr.md#visningsparametrar) beskriver
+alla visningsparametrar.
+
 ## 6. Följ upp varje vecka och avsluta kvartalet
 
 1. Öppna översikten tillsammans och välj ett mål som behöver uppmärksamhet.
-2. Redigera målsidan. Ändra exempelvis `[12/20]` till `[16/20]` och
-   anteckna datum, underlag och nästa beslut i veckologgen.
-3. Spara. I exemplet stiger målet från **70 % till 76,67 %**.
-   RuneWiki uppdaterar `okr.summary` i YAML. Redigera mätetalen i
-   Markdown när utfallet ändras.
-4. Vid kvartalsslut ändrar ni själva status till `avslutad`. Skriv en
-   kort slutsats och skapa en ny sida om målet ska leva vidare nästa period.
+2. På målsidan kan den som har redigeringsrätt bocka i eller ur
+   nyckelresultat och delsteg. Varje klick sparas direkt. Vänta på **Sparat**.
+3. Ändra **Utfall** från 12 till 16 och låt **Mål** stå kvar på 20.
+   Klicka på **Spara** vid mätetalet eller tryck **Enter**. I exemplet
+   stiger målet från **70 % till 76,67 %**. RuneWiki skriver `[16/20]`
+   i Markdown och räknar om `okr.summary` i YAML. Öppna editorn om du
+   även vill anteckna datum, underlag och nästa beslut i veckologgen.
+4. Vid kvartalsslut skriver ni en kort slutsats och väljer **Avsluta mål**
+   på målsidan. Skapa en ny sida om målet ska leva vidare nästa period.
+
+Om någon hann ändra sidan sedan du öppnade den stoppas sparningen.
+Ladda om, kontrollera de nya värdena och gör din ändring igen.
+
+## 7. Avsluta, öppna igen eller ta bort OKR
+
+Med redigeringsrätt hittar du två åtgärder under sammanställningen.
+
+- **Avsluta mål** sparar det faktiska resultatet, även om målet bara nådde
+  70 %. Målet försvinner från översikter, grupper och snitt, även i MCP
+  och HTTP-API. Artikeln finns kvar på samma adress. Välj **Admin → OKR →
+  Visa avslutade mål** för att hitta den igen.
+- **Ta bort OKR från artikeln** tar bort hela YAML-fältet `okr`, inklusive
+  summeringen. Rubriken, texten, kryssrutorna och mätetalen finns kvar som
+  Markdown. Artikeln ingår inte längre i OKR-arkivet.
+
+Vill du återuppta ett avslutat mål öppnar du artikeln och väljer
+**Öppna igen**. RuneWiki återställer tidigare status och räknar om
+resultatet från sidans aktuella Markdown. Att nå 100 % stänger inte målet
+automatiskt.
 
 ## Dela resultat och ställ frågor
 

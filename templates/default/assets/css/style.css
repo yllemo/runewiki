@@ -2022,23 +2022,128 @@ button.tag-pick-btn:hover { background: var(--accent-hover); }
 .table-paste-dialog button { padding:.5rem .75rem; margin-right:.5rem; border:1px solid var(--border-color); border-radius:4px; background:var(--bg-subtle); color:var(--text-color); cursor:pointer; }
 
 /* OKR objectives and dashboards */
-.okr-summary, .okr-filters {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: .6rem 1.25rem;
-    padding: .8rem 1rem;
-    margin: .8rem 0;
-    background: var(--bg-subtle);
-    border-radius: var(--radius);
-    overflow-wrap: anywhere;
+.okr-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; margin-block: .5rem 1rem; color: var(--text-secondary); font-size: .85rem; }
+.okr-summary + .okr-actions { margin-top: -.75rem; justify-content: flex-end; }
+.okr-actions button { padding: .35rem; border: 0; background: transparent; color: var(--link-color); font: inherit; cursor: pointer; }
+.okr-actions button[data-okr-action="remove"] { color: var(--text-secondary); }
+.okr-actions button:hover { text-decoration: underline; }
+.okr-actions small:empty { display: none; }
+.okr-actions small { flex-basis: 100%; font-size: inherit; }
+.okr-summary, .okr-report, .okr-result {
+  --okr-ink: color-mix(in srgb, var(--text-color) 75%, var(--accent));
+  --okr-fill: #087c71;
+  --okr-wash: color-mix(in srgb, var(--okr-fill) 7%, var(--bg-card));
+  color: var(--okr-ink);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
-.okr-report > .okr-summary { border-inline-start: .25rem solid var(--accent); }
-.okr-report article { padding: 1rem 0; border-bottom: 1px solid var(--border-color); overflow-wrap: anywhere; }
-.okr-report summary { cursor: pointer; color: var(--link-color); }
-.okr-meter { display: inline-flex; gap: .6rem; align-items: center; white-space: nowrap; }
-.okr-summary .okr-meter { margin-inline-start: auto; }
-.okr-meter progress { width: min(9rem, 32vw); accent-color: var(--accent); }
-.okr-filters { align-items: end; }
+[data-theme="dark"] :is(.okr-summary, .okr-report, .okr-result) { --okr-fill: #63d9c0; }
+.okr-summary, .okr-card, .okr-groups, .okr-filters {
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  border-radius: 14px;
+  margin: 1.15rem 0;
+}
+.okr-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 2rem;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  background: linear-gradient(110deg, var(--okr-wash), var(--bg-card) 75%);
+  border-color: color-mix(in srgb, var(--okr-fill) 17%, var(--border-color));
+}
+.okr-score { display: flex; align-items: center; gap: 1rem; line-height: 1.35; }
+.okr-score svg { flex: none; transform: rotate(-90deg); fill: none; stroke: color-mix(in srgb, var(--okr-fill) 14%, var(--bg-card)); stroke-width: 4; }
+.okr-score circle + circle { stroke: var(--okr-fill); stroke-linecap: round; }
+.okr-score strong { display: block; font-size: 1.85rem; line-height: 1.2; margin: .15rem 0; letter-spacing: -.04em; }
+.okr-caption, .okr-meta dt { font-size: .73rem; font-weight: 650; color: var(--text-secondary); letter-spacing: .035em; }
+.okr-caption { text-transform: uppercase; }
+.okr-count { font-size: .84rem; }
+.okr-summary .okr-meta { flex: 1 1 16rem; }
+.okr-summary .okr-meta, .okr-card .okr-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(7rem, 100%), 1fr));
+  gap: .85rem;
+  margin: 0;
+  line-height: 1.4;
+}
+.okr-meta dd { margin: .18rem 0 0; font-size: .93rem; font-weight: 600; }
+.okr-state { display: inline-flex; align-items: center; gap: .4em; padding: .12em .65em; color: var(--okr-fill); background: var(--okr-wash); border-radius: 2rem; font-size: .85rem; }
+.okr-state::before { content: ''; width: .45em; height: .45em; background: currentColor; border-radius: 50%; flex: none; }
+.okr-card { padding: 1.1rem 1.25rem; box-shadow: 0 2px 6px #19344a08; }
+.okr-card-head, .okr-card details li { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1rem; }
+.okr-card-head { margin-bottom: 1rem; font-size: 1.08rem; }
+.okr-card-head a, .okr-card details li > span:first-child { flex: 1 1 14rem; }
+.okr-report ul.okr-compact { padding: 0; margin: .75rem 0; list-style: none; }
+.okr-report .okr-compact li { display: flex; align-items: center; flex-wrap: wrap; gap: .35rem 1rem; margin: 0; padding: .65rem 0; border-bottom: 1px solid var(--border-color); }
+.okr-compact a { flex: 1 1 12rem; min-width: 0; }
+.okr-compact .okr-meter strong { min-width: 4.5rem; text-align: end; }
+.okr-card details { border-top: 1px solid var(--border-color); margin-top: 1rem; padding-top: .75rem; }
+.okr-card summary { cursor: pointer; color: var(--link-color); font-size: .9rem; font-weight: 600; }
+.okr-card details ul { padding: 0; margin: .75rem 0 0; }
+.okr-card details li { padding: .4rem 0; font-size: .92rem; }
+.okr-meter { display: inline-flex; gap: .7rem; align-items: center; white-space: nowrap; font-size: .9rem; }
+.okr-meter progress { appearance: none; border: 0; height: .5rem; border-radius: 2rem; overflow: hidden; width: min(8rem, 32vw); background: var(--border-color); }
+.okr-meter progress::-webkit-progress-bar { background: var(--border-color); }
+.okr-meter progress::-webkit-progress-value { background: var(--okr-fill); border-radius: 2rem; }
+.okr-meter progress::-moz-progress-bar { background: var(--okr-fill); border-radius: 2rem; }
+.okr-groups { overflow-x: auto; container-type: inline-size; }
+.okr-groups table { width: 100%; margin: 0; border-collapse: collapse; font-size: .9rem; }
+.okr-groups :is(th,td) { text-align: left; padding: .75rem 1rem; }
+.okr-groups thead th { background: var(--bg-subtle); }
+.okr-groups tr + tr { border-top: 1px solid var(--border-color); }
+@container (max-width: 35rem) {
+  .okr-report .okr-groups thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .okr-report .okr-groups :is(table, tbody, tr) { display: block; width: auto; }
+  .okr-report .okr-groups tr { padding: .8rem 1rem; }
+  .okr-report .okr-groups tbody :is(th,td) { display: flex; gap: .35rem; flex-wrap: wrap; padding: .25rem 0; border: 0; background: transparent; }
+  .okr-report .okr-groups td { justify-content: space-between; }
+  .okr-report .okr-groups td::before { content: attr(data-label); color: var(--text-secondary); font-size: .83rem; }
+  .okr-groups .okr-meter progress { width: 4rem; }
+}
+.okr-filters { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem 1rem; padding: 1rem; }
 .okr-filters label { flex: 1 1 10rem; min-width: 0; }
-.okr-filters input { display: block; width: 100%; box-sizing: border-box; }
+.okr-filters :is(input, select) { display: block; width: 100%; box-sizing: border-box; }
+.wiki-body ul:has(> .okr-result) { padding-inline-start: 0; }
+.wiki-body ul:has(> .okr-result) > li:not(.okr-result) { margin-inline-start: 1.5rem; }
+.wiki-body li.okr-result {
+  display: flex;
+  list-style: none;
+  align-items: center;
+  gap: .85rem;
+  padding: .85rem 1rem;
+  margin: .5rem 0;
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+}
+.okr-result-title { min-width: 0; flex: 1; font-weight: 500; line-height: 1.45; }
+.okr-result small:empty { display: none; }
+.okr-result small { font-size: .8rem; color: var(--text-secondary); }
+.okr-check > input { margin: 0; width: 1.2rem; height: 1.2rem; accent-color: var(--okr-fill); flex: none; }
+.okr-check > input:enabled { cursor: pointer; }
+.wiki-body .okr-check:has(> input:checked) { background: var(--okr-wash); border-color: color-mix(in srgb, var(--okr-fill) 24%, var(--border-color)); }
+.okr-check > small { max-width: 40%; }
+.okr-measure { flex-wrap: wrap; }
+.okr-result-name { flex: 1 1 12rem; min-width: 0; }
+.okr-result-name > .okr-meter { display: flex; margin-top: .35rem; font-size: .8rem; color: var(--okr-fill); }
+.okr-result-name > .okr-meter progress { width: min(12rem, 70%); height: .4rem; }
+.okr-metric { display: flex; align-items: end; flex-wrap: wrap; gap: .65rem; max-width: 100%; }
+.okr-metric label { display: grid; gap: .2rem; font-size: .78rem; font-weight: 600; color: var(--text-secondary); }
+.okr-metric strong { font-size: 1rem; color: var(--okr-ink); min-width: 4rem; }
+.okr-metric input { width: 5rem; height: 2.25rem; box-sizing: border-box; padding: .4rem .55rem; background: var(--bg-subtle); border: 1px solid var(--border-color); color: var(--text-color); border-radius: 7px; font: inherit; font-size: 1rem; }
+.okr-metric .gbg-btn { height: 2.25rem; padding: .4rem .8rem; border-radius: 7px; background: var(--accent); color: var(--on-accent); font-size: .85rem; }
+.okr-metric button:disabled { background: var(--bg-subtle); color: var(--text-secondary); border-color: var(--border-color); cursor: default; opacity: 1; }
+.okr-metric > small { flex-basis: 100%; }
+.okr-editor-action:not([hidden]) { display: inline-flex; align-items: center; gap: .35rem; padding: .45rem .5rem; font: inherit; font-size: .83rem; color: var(--text-secondary); background: transparent; border: 0; border-radius: 6px; cursor: pointer; }
+.okr-editor-action:hover, .okr-editor-action:focus-visible { background: var(--bg-subtle); color: var(--link-color); }
+@media (max-width: 540px) {
+  .okr-summary .okr-meta { padding-top: .85rem; border-top: 1px solid var(--border-color); }
+  .okr-result-name { flex-basis: 100%; }
+  .okr-metric { width: 100%; gap: .45rem; }
+  .okr-metric label { flex: 1; min-width: 3rem; }
+  .okr-metric input { width: 100%; }
+  .okr-metric strong { min-width: 0; }
+  .wiki-body li.okr-result { padding: .8rem; }
+}

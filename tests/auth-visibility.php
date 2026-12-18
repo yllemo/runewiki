@@ -17,6 +17,15 @@ $loggedIn = false;
 $okrBody = "# Public goal\n- [x] Visible\n<ifAuth>\n- [ ] Secret\n</ifAuth>";
 check(Okr::objective(['okr'=>true], $okrBody, false)['summary']['progress'] == 100, 'Hidden results excluded from public OKR');
 check(Okr::objective(['okr'=>true], $okrBody, true)['summary']['progress'] == 50, 'Members see all OKR results');
+$protected = ['meta'=>['okr'=>true], 'body'=>"# Goal\n<ifAuth>\n```md\nHidden\n```\n- [ ] Secret\n</ifAuth>\n<!--\n- [ ] Comment\n-->\n- [ ] Visible"];
+foreach ([5, 8] as $row) {
+    try {
+        Okr::update($protected, false, $row, ['checked'=>'1']);
+        check(false, 'Hidden result must not be editable');
+    } catch (InvalidArgumentException $expected) {}
+}
+$updated = Okr::update($protected, false, 10, ['checked'=>'1']);
+check(str_contains($updated, '[x] Visible') && str_contains($updated, '[ ] Secret'), 'Hidden multiline content preserves result positions');
 $parser = new Parser(isAuthenticated: function () use (&$loggedIn): bool { return $loggedIn; });
 $markdown = "Public before\n<ifAuth>\n**Members only**\n<ifAuth>\nNested private\n</ifAuth>\nStill private\n</ifAuth>\nPublic after";
 $html = $parser->toHtml($markdown);

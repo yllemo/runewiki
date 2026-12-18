@@ -145,7 +145,7 @@ class McpServer
             'offset' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 100000],
             'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 100]];
         $definitions = [
-            ['list_okrs', 'Aggregate readable objectives and key results. Exact filters. Summary covers all matches, progress is a percentage or null for no measurements.',
+            ['list_okrs', 'Aggregate readable objectives and key results excluding closed objectives. Exact filters. Summary covers all matches, progress is a percentage or null for no measurements.',
                 $paging + ['groupBy' => ['type' => 'string', 'enum' => Okr::GROUPS]]
                     + array_fill_keys(array_keys(Okr::FILTERS), ['type' => 'string', 'maxLength' => 256]), []],
             ['list_tables', 'List tables in a readable page, including names, columns and row counts.', ['id' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 256]], ['id']],

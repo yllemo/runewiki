@@ -159,6 +159,9 @@ try {
     $member = call($server, $bob, 'list_okrs')['body']['result']->structuredContent;
     check($member['summary']['objectives'] === 5 && $member['objectives'][1]['summary']['progress'] == 66.67, 'ACL and ifAuth visibility');
     check(call($server, $alice, 'list_okrs', ['groupBy'=>'other'])['status'] === 400, 'Invalid OKR grouping');
+    $loader->saveRaw(new PageId('goal'), Okr::changeState($saved, 'close'));
+    $active = call($server, $alice, 'list_okrs', ['groupBy'=>'team','limit'=>1])['body']['result']->structuredContent;
+    check($active['summary']['objectives'] === 2 && $active['summary']['progress'] == 0 && count($active['groups']) === 1, 'Exclude archived goals before grouping and paging');
     $expired = $keys->issue('alice');
     $keyPath = $root . '/users/mcp/' . substr(hash('sha256', 'alice'), 0, 32) . '.php';
     $stored = file_get_contents($keyPath);

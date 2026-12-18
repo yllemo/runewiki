@@ -636,9 +636,22 @@ $tabLabels = ['filer' => 'Content-filer', 'konto' => 'Mitt lösenord', 'mcp' => 
     }
     $okrReader = new McpContent($root . '/content', $auth, $namespaces,
         new Acl(Helpers::loadConfig($root . '/config/acl.php')['groups'] ?? []));
-    $okrReport = $okrReader->okrs(['user' => $currentUser, 'ifAuth' => true], $okrFilters);
+    $okrIdentity = ['user' => $currentUser, 'ifAuth' => true];
 ?>
     <h2>Mål och nyckelresultat</h2>
+    <?php if (($_GET['archive'] ?? '') === '1'): ?>
+    <a href="/admin/?tab=okr">Tillbaka till OKR-översikten</a>
+    <h3>Avslutade mål</h3>
+    <p>Avslutade mål ingår inte i beräkningarna. Öppna artikeln för att återaktivera målet eller ta bort OKR.</p>
+    <?php $closedGoals = $okrReader->closedOkrs($okrIdentity); ?>
+    <?php if (!$closedGoals): ?><p>Inga avslutade mål.</p><?php endif; ?>
+    <ul>
+        <?php foreach ($closedGoals as $goal): ?>
+        <li><a href="<?= Helpers::e((new PageId($goal['id']))->url()) ?>"><?= Helpers::e($goal['title']) ?></a> · <?= Helpers::e($goal['id']) ?></li>
+        <?php endforeach; ?>
+    </ul>
+    <?php else: ?>
+    <a href="/admin/?tab=okr&amp;archive=1">Visa avslutade mål</a>
     <form method="get" action="/admin/" class="okr-filters">
         <input type="hidden" name="tab" value="okr">
         <label>Sid-ID för nytt mål<input name="new_okr" type="text" placeholder="mal:introduktion" maxlength="256" required></label>
@@ -649,6 +662,7 @@ $tabLabels = ['filer' => 'Content-filer', 'konto' => 'Mitt lösenord', 'mcp' => 
         <p>Välj <strong>OKR – nytt mål</strong> i editorn på en tom sida. Ange period, team, ansvarig och status i sidans YAML. Första # rubriken är målets titel. Under <a href="/admin/?tab=metadata">Metadata</a> kan du styra visning och redigeringsförslag för fältet okr.</p>
         <p>Tryck Ctrl+Space på en tom rad för att lägga till ett mätetal, exempelvis <code>- [12/20] Intervjuer</code> (60 %), eller ett ja/nej-resultat. Under <code>## KR: Namn</code> räknas kryssrutorna som delsteg. Varje nyckelresultat väger lika. Målen utan resultat visas men ingår inte i snittet.</p>
         <p>Visa översikten på en wikisida med <code>{{okr}}</code> eller <code>{{okr|period=2027-Q1|team=Produkt}}</code>. Endast mål du får läsa visas.</p>
+        <p>Visa bara sammanfattningen med <code>{{okr|view=summary}}</code> eller de fem målen med lägst måluppfyllelse med <code>{{okr|view=compact|sort=progress|limit=5}}</code>. Snittet gäller hela urvalet.</p>
     </details>
     <form method="get" action="/admin/" class="okr-filters">
         <input type="hidden" name="tab" value="okr">
@@ -665,7 +679,8 @@ $tabLabels = ['filer' => 'Content-filer', 'konto' => 'Mitt lösenord', 'mcp' => 
         <button class="gbg-btn gbg-btn-primary" type="submit">Visa urval</button>
         <a href="/admin/?tab=okr">Visa alla</a>
     </form>
-    <?= OkrView::render($okrReport) ?>
+    <?= OkrView::render($okrReader->okrs($okrIdentity, $okrFilters)) ?>
+    <?php endif; ?>
 <?php endif; ?>
 </div>
 

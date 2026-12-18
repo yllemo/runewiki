@@ -80,6 +80,7 @@ class Router
             $do === 'taxonomy' => 'taxonomy',
             $do === 'table' => 'table',
             $do === 'table-save' && $method === 'POST' => 'table-save',
+            $do === 'okr-save' && $method === 'POST' => 'okr-save',
             $do === 'colab' => 'colab',
             $do === 'reader' => 'reader',
             $do === 'focus' => 'focus',

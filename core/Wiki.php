@@ -96,6 +96,7 @@ class Wiki
             'svg'          => $this->handleSvg(),
             'view'         => $this->handleView($intent['id']),
             'table-save'   => $this->handleTableSave($intent['id']),
+            'okr-save'     => $this->handleOkrSave($intent['id']),
             'table'        => $this->handleTable($intent['id']),
             'taxonomy'     => $this->handleTaxonomy($intent['id']),
             'metadata'     => $this->handleMetadata($intent['id']),
@@ -310,20 +311,30 @@ class Wiki
         // Länktitlar kan bero på besökarens läsrättigheter.
         $cacheTitles = !$this->aclConfigured && empty($this->config['auth_enabled'])
             && !str_contains($page['body'], '[[') && !str_contains($page['body'], '](');
-        $dynamicPage = $this->plugins->hasHook('page_markdown') || str_contains($page['body'], '{{recent')
+        $controls = [];
+        $objective = Okr::objective($page['meta'], ltrim($page['body']), $authenticated, false, $controls);
+        $closed = Okr::isClosed($page['meta']);
+        $editable = ($objective || $closed) && $this->canEditNamespace($id->namespace());
+        $dynamicPage = $controls || $this->plugins->hasHook('page_markdown') || str_contains($page['body'], '{{recent')
             || str_contains($page['body'], '{{tag-[') || str_contains($page['body'], '{{okr');
         $bodyHtml = $cacheTitles && !$dynamicPage ? $this->cache->get($cacheKey) : null;
 
         if ($bodyHtml === null) {
+            $rows = [];
+            $source = $controls ? OkrView::markInputs($page['body'], $controls, $rows, $editable) : $page['body'];
             $markdown = $this->plugins->trigger('page_markdown', [
-                'id' => $id->id(), 'markdown' => $page['body'], 'authenticated' => $authenticated,
-            ])['markdown'] ?? $page['body'];
-            $bodyHtml = $this->parser->toHtml($markdown);
+                'id' => $id->id(), 'markdown' => $source, 'authenticated' => $authenticated,
+            ])['markdown'] ?? $source;
+            $bodyHtml = $this->parser->toHtml($markdown, okrRows: $rows);
             if ($cacheTitles && !$dynamicPage) $this->cache->set($cacheKey, $bodyHtml);
         }
 
-        $objective = Okr::objective($page['meta'], $page['body'], $authenticated);
-        if ($objective) $bodyHtml = OkrView::summary($objective) . $bodyHtml;
+        if ($objective || ($closed && $editable)) {
+            $heading = strpos($bodyHtml, '</h1>');
+            $panel = $objective ? OkrView::summary($objective) : '';
+            if ($editable) $panel .= OkrView::actions($closed);
+            $bodyHtml = substr_replace($bodyHtml, $panel, $heading === false ? 0 : $heading + 5, 0);
+        }
 
         // Hooks som alltid körs, även vid cache-träff
         $ctx = $this->plugins->trigger('page_view', [
@@ -334,6 +345,11 @@ class Wiki
             'page'      => $page,
         ]);
         $bodyHtml = $ctx['html'] ?? $bodyHtml;
+        if ($editable) {
+            header('Cache-Control: private, no-store');
+            $bodyHtml = '<div data-okr-url="' . Helpers::e($id->url() . '?do=okr-save') . '" data-revision="'
+                . hash('sha256', $page['raw']) . '" data-csrf="' . Helpers::e(Helpers::csrfToken()) . '">' . $bodyHtml . '</div>';
+        }
 
         // Bakåtlänkar från namespaces man saknar läsrätt till ska inte
         // avslöja att de källsidorna existerar.
@@ -355,6 +371,7 @@ class Wiki
         ]);
 
         return $this->templates->render('layout', $this->baseData($id, [
+            'okrEditable' => $editable,
             'mermaidEditor' => $this->canEditNamespace($id->namespace()) ? ['url' => $id->url() . '?do=mermaid-save', 'revision' => hash('sha256', $page['raw']), 'csrf' => Helpers::csrfToken()] : null,
             'view'     => 'page',
             'page'     => array_merge($page['meta'], ['title' => $page['title']]),
@@ -676,6 +693,51 @@ class Wiki
         if ($result !== '') return $this->jsonResponse(['error' => 'Kunde inte spara. Använd artikelredigeraren.'], 422);
         header_remove('Location');
         return $this->jsonResponse(['ok' => true, 'revision' => hash('sha256', $this->pages->load($id)['raw'])]);
+    }
+
+    private function handleOkrSave(string $rawId): string
+    {
+        $id = new PageId($rawId);
+        if (!$this->canEditNamespace($id->namespace()) || !$this->canReadPage($id)) {
+            return $this->jsonResponse(['error' => 'Du saknar redigeringsbehörighet.'], 403);
+        }
+        if (!Helpers::verifyCsrf(is_string($_POST['csrf_token'] ?? null) ? $_POST['csrf_token'] : null)) {
+            return $this->jsonResponse(['error' => 'Sessionen har gått ut. Ladda om sidan.'], 403);
+        }
+        $action = $_POST['operation'] ?? 'update';
+        if (!in_array($action, ['update', 'close', 'reopen', 'remove'], true)) return $this->jsonResponse(['error' => 'Ogiltig åtgärd.'], 422);
+        $number = filter_var($_POST['row'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
+        if ($action === 'update' && $number === false) return $this->jsonResponse(['error' => 'Ogiltig resultatrad.'], 422);
+
+        // Serialize the revision check and save across simultaneous OKR edits.
+        $lock = fopen($this->root . '/data/okr-save.lock', 'c');
+        if (!$lock || !flock($lock, LOCK_EX)) return $this->jsonResponse(['error' => 'Kunde inte låsa sidan.'], 503);
+        try {
+            $page = $this->pages->load($id);
+            if (!$page) return $this->jsonResponse(['error' => 'Sidan finns inte.'], 404);
+            if (!is_string($_POST['revision'] ?? null) || !hash_equals(hash('sha256', $page['raw']), $_POST['revision'])) {
+                return $this->jsonResponse(['error' => 'Sidan har ändrats. Ladda om sidan innan du försöker igen.'], 409);
+            }
+            $authenticated = $this->auth->currentUser() !== null;
+            $_POST['body'] = $action === 'update' ? Okr::update($page, $authenticated, $number, $_POST)
+                : Okr::changeState($page, $action);
+            if (trim($_POST['body']) === '') return $this->jsonResponse(['error' => 'Artikeln saknar innehåll.'], 422);
+            if ($this->handleSave($rawId) !== '') return $this->jsonResponse(['error' => 'Kunde inte spara. Kontrollera sidan i editorn.'], 422);
+            header_remove('Location');
+            if ($action !== 'update') return $this->jsonResponse(['ok' => true]);
+            $saved = $this->pages->load($id);
+            $controls = [];
+            $objective = Okr::objective($saved['meta'], ltrim($saved['body']), $authenticated, false, $controls);
+            return $this->jsonResponse(['ok' => true, 'revision' => hash('sha256', $saved['raw']),
+                'meter' => isset($controls[$number]['progress']) ? OkrView::meter($controls[$number]) : null,
+                'summary' => OkrView::summary($objective)]);
+        } catch (InvalidArgumentException $e) {
+            return $this->jsonResponse(['error' => $e->getMessage()], 422);
+        } catch (RuntimeException $e) {
+            return $this->jsonResponse(['error' => 'Sparningen misslyckades. Kontrollera filrättigheterna.'], 500);
+        } finally {
+            fclose($lock);
+        }
     }
 
     private function handleMermaidSave(string $rawId): string

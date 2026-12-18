@@ -49,6 +49,7 @@ $hasSidebar = $pageLayout === 'default' && trim($sidebarHtml ?? '') !== '';
     <script type="application/json" id="wiki-mermaid-editor"><?= json_encode($mermaidEditor, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
     <?php endif; ?>
     <script src="<?= Helpers::e($assetUrl('js/viewer.js')) ?>"></script>
+    <?php if (!empty($okrEditable)): ?><script defer src="<?= Helpers::e($assetUrl('js/okr.js')) ?>"></script><?php endif; ?>
     <script src="<?= Helpers::e($assetUrl('js/theme.js')) ?>"<?= Helpers::linkSettingsAttributes($linkSettings ?? []) ?>></script>
 <script src="<?= Helpers::e($assetUrl('js/tables.js')) ?>"></script>
     <?php if (str_contains($bodyHtml ?? '', 'language-mermaid')): ?>

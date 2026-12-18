@@ -4,8 +4,14 @@ Följ [den praktiska guiden](guide-okr.md) för ett helt kvartalsexempel,
 mallar, Ctrl+Space och konvertering av befintliga artiklar.
 
 Ett mål (Objective) är en vanlig Markdown-sida. Ett nyckelresultat
-(Key Result, KR) beskriver något som går att kontrollera. Ändra
-`[ ]` till `[x]` i editorn och spara för att uppdatera uppföljningen.
+(Key Result, KR) beskriver något som går att kontrollera.
+
+Med redigeringsrätt kan du ändra resultaten direkt på målsidan.
+Kryssrutor sparas vid varje klick. För mätetal ändrar du **Utfall**
+eller **Mål** och väljer **Spara** eller trycker på **Enter**.
+Ändringen skrivs till Markdown och uppdaterar YAML och målets
+sammanställning. Versionshistoriken följer wikins vanliga inställningar.
+Från en översikt klickar du på målets titel för att öppna målsidan.
 
 ## Skapa det första målet
 
@@ -39,8 +45,16 @@ okr:
 För en befintlig sida räcker det att lägga till `okr: true` i dess
 YAML-block. Period, team, ansvarig och status är valfria och anges som
 enkla värden. Välj gemensamma benämningar, exempelvis `planerad`, `aktiv`
-och `avslutad`. Status styr urvalet. Den ändras bara när du redigerar den.
-Ta bort fältet `okr` för att sluta följa upp sidan.
+och `avslutad`. Statusen `avslutad` undantar målet från alla OKR-rapporter
+och beräkningar. Knappen **Avsluta mål** sparar även `closed_at` i UTC
+och `previous_status`. Den senaste YAML-summeringen behålls tills målet
+öppnas igen. Under **Admin → OKR → Visa avslutade mål** visas läsbara
+arkiverade artiklar utan summering.
+
+**Öppna igen** återställer föregående status eller väljer `aktiv` om
+status saknades. **Ta bort OKR från artikeln** tar bort YAML-fältet
+`okr` och behåller artikelns innehåll. Båda åtgärderna finns på den
+avslutade målsidan.
 
 ## Så räknar RuneWiki
 
@@ -88,6 +102,30 @@ Filtren kombineras med OCH och matchar exakt, även stora och små bokstäver.
 Under **Admin → OKR** kan du byta urval, gruppera efter period, team,
 ansvarig eller status och fälla ut enskilda resultat. **Admin → Metadata**
 styr om fältet `okr` erbjuds i YAML-editorn och visas i sidans metadatalista.
+
+### Visningsparametrar
+
+Kombinera visningsparametrar med filtren ovan i samma `{{okr}}`-block.
+Utan parametrar visas sammanfattningen och alla läsbara, öppna mål
+som kort i sid-ID-ordning.
+
+| Parameter | Värden och effekt |
+| --- | --- |
+| `view` | `cards` (standard), `compact` för titlar och framsteg, `summary` för enbart sammanfattningen och eventuell grupptabell. |
+| `summary` | `false` döljer den översta sammanfattningen i kort- och kompaktvyn. Standard är `true`. |
+| `limit` | Högsta antal mål som visas. Utelämna för alla mål. `0` ger enbart sammanfattningen. |
+| `offset` | Antal mål att hoppa över efter sortering. Standard är `0`. |
+| `sort` | `id` (standard), `title`, `progress`, `period`, `team`, `owner` eller `status`. |
+| `order` | `asc` (stigande, standard) eller `desc` (fallande). Vid sortering på framsteg hamnar mål utan mätvärden alltid sist. |
+| `details` | Nyckelresultat i kortvyn kan vara `closed` (hopfällda, standard), `open` (utfällda) eller `hidden` (dolda). |
+| `groupBy` | Visa en grupptabell per `period`, `team`, `owner` eller `status`. |
+
+`{{okr|summary}}` och `{{okr|compact}}` är kortformer för motsvarande
+`view`. Ange `limit` och `offset` som heltal mellan 0 och 999999.
+
+**Snittet och grupptabellen gäller hela det filtrerade urvalet.**
+Om 12 mätbara mål matchar `{{okr|team=Produkt|sort=progress|limit=3}}`
+visas snittet för alla 12 följt av de tre mål som har lägst måluppfyllelse.
 
 ## MCP och HTTP-API
 

@@ -6,6 +6,33 @@ final class Okr
 {
     public const FILTERS = ['period' => 'Period', 'team' => 'Team', 'owner' => 'Ansvarig', 'status' => 'Status', 'namespace' => 'Namespace', 'id' => 'Sid-ID'];
     public const GROUPS = ['period', 'team', 'owner', 'status'];
+    public const CLOSED = 'avslutad';
+
+    public static function isClosed(array $meta): bool
+    {
+        return mb_strtolower(self::fields($meta)['status'] ?? '', 'UTF-8') === self::CLOSED;
+    }
+
+    public static function changeState(array $page, string $action): string
+    {
+        $meta = $page['meta'];
+        if (self::fields($meta) === null) throw new InvalidArgumentException('Artikeln saknar OKR.');
+        $closed = self::isClosed($meta);
+        if ($action === 'remove') {
+            unset($meta['okr']);
+        } elseif ($action === 'close' && !$closed) {
+            if ($meta['okr'] === true) $meta['okr'] = [];
+            $meta['okr']['previous_status'] = $meta['okr']['status'] ?? null;
+            $meta['okr']['status'] = self::CLOSED;
+            $meta['okr']['closed_at'] = gmdate('c');
+        } elseif ($action === 'reopen' && $closed) {
+            $meta['okr']['status'] = $meta['okr']['previous_status'] ?? 'aktiv';
+            unset($meta['okr']['previous_status'], $meta['okr']['closed_at']);
+        } else {
+            throw new InvalidArgumentException('Åtgärden är inte tillgänglig för detta mål.');
+        }
+        return FrontMatter::build($meta, $page['body']);
+    }
 
     private static function fields(array $meta): ?array
     {
@@ -32,6 +59,9 @@ final class Okr
     {
         if (!isset($meta['okr']) || $meta['okr'] === false) return $meta;
         if (self::fields($meta) === null) throw new InvalidArgumentException('Ange okr som true eller en YAML-mappning.');
+        if (self::isClosed($meta)) return $meta;
+        if ($meta['okr'] === true) $meta['okr'] = [];
+        unset($meta['okr']['closed_at'], $meta['okr']['previous_status']);
         foreach (self::GROUPS as $field) {
             if (isset($meta['okr'][$field]) && !is_scalar($meta['okr'][$field])) {
                 throw new InvalidArgumentException("okr.$field måste vara ett enkelt värde.");
@@ -39,21 +69,20 @@ final class Okr
         }
         $objective = self::objective($meta, $body, false, true);
         if (!$objective) throw new InvalidArgumentException('Ett OKR-mål behöver en synlig # rubrik som titel.');
-        if ($meta['okr'] === true) $meta['okr'] = [];
         $meta['title'] = $objective['title'];
         $meta['okr']['summary'] = $objective['summary'];
         return $meta;
     }
 
-    public static function objective(array $meta, string $body, bool $authenticated, bool $strict = false): ?array
+    public static function objective(array $meta, string $body, bool $authenticated, bool $strict = false, ?array &$controls = null): ?array
     {
         $fields = self::fields($meta);
-        if ($fields === null) return null;
-        $body = MarkdownVisibility::filter($body, $authenticated);
-        $body = preg_replace('/<!--.*?(?:-->|\z)/s', '', $body);
+        if ($fields === null || self::isClosed($meta)) return null;
+        $body = MarkdownVisibility::filter($body, $authenticated, $controls !== null);
+        $body = preg_replace_callback('/<!--.*?(?:-->|\z)/s', static fn($m) => str_repeat("\n", substr_count($m[0], "\n")), $body);
         $title = $fence = $group = null;
         $results = [];
-        foreach (explode("\n", $body) as $line) {
+        foreach (explode("\n", $body) as $number => $line) {
             if (preg_match('/^ {0,3}(`{3,}|~{3,})(.*)$/', $line, $m)) {
                 if ($fence === null) $fence = $m[1];
                 elseif ($m[1][0] === $fence[0] && strlen($m[1]) >= strlen($fence) && trim($m[2]) === '') $fence = null;
@@ -81,10 +110,12 @@ final class Okr
                 }
                 $results[] = ['title' => trim($m[3]), 'current' => $current, 'target' => $target,
                     'completed' => (int)($current >= $target), 'total' => 1];
+                if ($controls !== null) $controls[$number] = ['value' => $m[1] . '/' . $m[2], 'label' => $m[3], 'index' => count($results) - 1];
                 $group = null;
                 continue;
             }
             if (!preg_match('/^ {0,3}[-*+]\s+\[([ xX])\]\s+(\S.*)$/', $line, $m)) continue;
+            if ($controls !== null) $controls[$number] = ['value' => $m[1], 'label' => $m[2]];
             if ($group === null || !isset($index)) {
                 $index = count($results);
                 $results[] = ['title' => $group ?? trim($m[2]), 'completed' => 0, 'total' => 0];
@@ -103,7 +134,39 @@ final class Okr
             $results[$i]['progress'] = round(100 * $fraction, 2);
         }
         $progress = $total ? round(100 * $sum / $total, 2) : null;
+        if ($controls !== null) {
+            foreach ($controls as $number => $row) {
+                if (isset($row['index'])) $controls[$number]['progress'] = $results[$row['index']]['progress'];
+            }
+        }
         return ['title' => $title] + $fields + ['summary' => compact('total', 'completed', 'progress'), 'keyResults' => $results];
+    }
+
+    /** Replace only the bracketed value on a visible result line. */
+    public static function update(array $page, bool $authenticated, int $number, array $input): string
+    {
+        $controls = [];
+        $body = str_replace(["\r\n", "\r"], "\n", ltrim($page['body']));
+        self::objective($page['meta'], $body, $authenticated, false, $controls);
+        if (!isset($controls[$number])) throw new InvalidArgumentException('Resultatet är inte tillgängligt.');
+        $old = $controls[$number]['value'];
+        if (str_contains($old, '/')) {
+            foreach (['current', 'target'] as $name) {
+                if (!is_string($input[$name] ?? null) || !preg_match('~^[0-9]{1,15}(?:[.,][0-9]{1,12})?$~D', $input[$name])) {
+                    throw new InvalidArgumentException('Ange ett utfall och ett målvärde med siffror.');
+                }
+            }
+            if ((float)str_replace(',', '.', $input['target']) <= 0) throw new InvalidArgumentException('Målvärdet måste vara större än noll.');
+            $value = $input['current'] . '/' . $input['target'];
+        } else {
+            if (!in_array($input['checked'] ?? null, ['0', '1'], true)) throw new InvalidArgumentException('Ogiltigt kryssvärde.');
+            $value = $input['checked'] === '1' ? 'x' : ' ';
+        }
+        $lines = explode("\n", $body);
+        $pattern = '~^( {0,3}[-*+]\s+)\[' . preg_quote($old, '~') . '\](?=\s)~';
+        $lines[$number] = preg_replace($pattern, '$1[' . $value . ']', $lines[$number], 1, $count);
+        if (!$count) throw new InvalidArgumentException('Öppna editorn för att ändra detta resultat.');
+        return FrontMatter::build($page['meta'], implode("\n", $lines));
     }
 
     /** Summaries cover all matches, independent of pagination. */
@@ -132,7 +195,7 @@ final class Okr
             if ($count++ >= $offset && ($limit === null || count($items) < $limit)) $items[] = ['id' => $id] + $objective;
         }
         $report = ['summary' => self::finish($totals), 'objectives' => $items,
-            'nextOffset' => $offset + count($items) < $count ? $offset + count($items) : null];
+            'nextOffset' => $items && $offset + count($items) < $count ? $offset + count($items) : null];
         if ($groupBy !== '') {
             $report['groupBy'] = $groupBy;
             $report['groups'] = [];

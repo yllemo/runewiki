@@ -29,6 +29,10 @@ include "templates/default/edit.php";
         });
         await page.goto('http://wiki.test/');
         await page.waitForFunction(() => window.monaco?.editor?.getEditors().length);
+        await page.addStyleTag({path: 'templates/default/assets/css/style.css'});
+        const action = page.locator('#editor-okr-btn');
+        assert(await action.isVisible());
+        assert.equal(await action.evaluate(el => getComputedStyle(el).borderTopWidth), '0px');
         const value = () => page.evaluate(() => monaco.editor.getEditors()[0].getValue());
         async function complete(label) {
             await page.evaluate(() => monaco.editor.getEditors()[0].focus());

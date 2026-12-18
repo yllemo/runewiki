@@ -185,6 +185,16 @@ MCP kräver då en personlig nyckel som tillåter inloggat innehåll (`ifAuth`).
 Det gäller även om global redigeringsinloggning är avstängd. Direktlänkade
 bilder i `images/` omfattas inte. [Läs om skyddade namespaces](readme-page-access.md#skyddade-namespaces).
 
+## Målstyrning med OKR
+
+Skriv ett mål per sida med `okr: true` i YAML. Den första
+`#`-rubriken ger målet dess titel och kryssrutorna i artikeln beskriver
+nyckelresultaten. RuneWiki räknar om måluppfyllelsen vid sparning.
+Visa en samlad vy med `{{okr|groupBy=team}}` eller öppna **Admin → OKR**.
+[Använd RuneWiki som OKR-system](guide-okr.md) visar hur du skapar ett mål
+från en mall, lägger till mätetal med Ctrl+Space och följer ett kvartal.
+Se även [OKR-referensen](readme-okr.md) för filter, MCP och HTTP-API.
+
 ## Taxonomier för människor och system
 
 Bygg begreppsträd med `:::taxonomi` och markera artikeln med `taxonomy: true`.

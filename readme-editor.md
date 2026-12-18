@@ -163,3 +163,10 @@ mappar med länkade filer eller andra filtyper än `.md` avvisas före borttagni
 När sista filen raderas eller flyttas från en mapp städas tomma överordnade
 mappar automatiskt bort. Detta gäller även borttagning via artikelns editor.
 Nyskapade tomma mappar finns kvar tills de används eller tas bort uttryckligen.
+
+## Mål och mätetal
+
+Välj **Mall – OKR** på en ny sida eller **Lägg till OKR** på en befintlig
+artikel. Med **Ctrl+Space** på en tom rad kan du infoga ett numeriskt
+mätetal, ett ja/nej-resultat, delsteg eller en översikt.
+Se [Använd RuneWiki som OKR-system](guide-okr.md).

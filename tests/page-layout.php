@@ -28,6 +28,7 @@ foreach (['default', 'wide', 'fullscreen', 'unexpected', ['wide'], false] as $va
 }
 $html = isolatedLayout('fullscreen', 'edit');
 check(str_contains($html, 'gbg-layout-default') && str_contains($html, 'SIDEBAR_MARKER'), 'Editor keeps navigation');
+$pageId = new PageId('example');
 $page = ['page_layout' => 'fullscreen']; $bodyHtml = '<h1>Only content</h1>';
 ob_start(); include __DIR__ . '/../templates/default/page.php'; $html = ob_get_clean();
 check(str_contains($html, 'Only content') && !str_contains($html, 'gbg-page-tools') && !str_contains($html, 'article-metadata'), 'Content-only article');

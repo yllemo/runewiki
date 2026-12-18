@@ -36,6 +36,11 @@ if (PHP_SAPI === 'cli-server' && preg_match('#^/(images/|templates/[^/]+/assets/
     return false; // låt PHPs inbyggda server servera filen som den är
 }
 
+if (in_array($requestPath, ['/api/okr', '/api/okr/', '/api/okr.php'], true)) {
+    require $root . '/api/okr.php';
+    return;
+}
+
 if (in_array($requestPath, ['/api/table', '/api/table/', '/api/table.php'], true)) {
     require $root . '/api/table.php';
     return;

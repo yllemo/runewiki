@@ -37,7 +37,7 @@ try {
     }
     $discovery = rpc($server, $alice, 'server/discover');
     check($discovery['status'] === 200 && $discovery['body']['result']->resultType === 'complete', 'Modern discovery');
-    check(count(rpc($server, $alice, 'tools/list')['body']['result']->tools) === 7, 'Seven read-only tools');
+    check(count(rpc($server, $alice, 'tools/list')['body']['result']->tools) === 8, 'Eight read-only tools');
     check(rpc($server, $alice, 'ping')['body']['result']->resultType === 'complete', 'Modern ping');
     check(rpc($server, $alice, 'unknown')['status'] === 404, 'Modern unknown method is 404');
     check(rpc($server, $alice, 'tools/list', [], ['HTTP_MCP_METHOD' => 'ping'])['body']['error']['code'] === -32020, 'Method header mismatch');
@@ -83,7 +83,7 @@ try {
     check(rpc($server, $alice, 'tools/call', ['name' => 'read_page'], ['HTTP_MCP_NAME' => 'search_pages'])['body']['error']['code'] === -32020, 'Name header mismatch');
     $legacy = rpc($server, $alice, 'initialize', ['protocolVersion' => '2025-11-25', 'capabilities' => new stdClass(), 'clientInfo' => (object) ['name' => 'test', 'version' => '1']], ['HTTP_MCP_PROTOCOL_VERSION' => ''], '2025-11-25');
     check($legacy['body']['result']->protocolVersion === '2025-11-25', 'Legacy handshake');
-    check(count(rpc($server, $alice, 'tools/list', [], [], '2025-11-25')['body']['result']->tools) === 7, 'Legacy tools');
+    check(count(rpc($server, $alice, 'tools/list', [], [], '2025-11-25')['body']['result']->tools) === 8, 'Legacy tools');
     $headers = ['HTTPS' => 'on', 'REQUEST_METHOD' => 'POST', 'HTTP_AUTHORIZATION' => 'Bearer ' . $alice,
         'CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json, text/event-stream', 'HTTP_MCP_PROTOCOL_VERSION' => '2025-11-25'];
     check($server->handle($headers, '{')['body']['error']['code'] === -32700, 'Parse error');
@@ -136,6 +136,29 @@ try {
     $next=$taxKey;
     $keys->revoke('alice');
     check($keys->authenticate($next) === null, 'Revocation immediate');
+    $alice = $keys->issue('alice');
+    $bob = $keys->issue('bob', true);
+    $auth->setUserGroups('bob', ['private-reader']);
+    $loader = new PageLoader($root . '/content');
+    $goal = "---\ntitle: Old\nokr:\n  team: Produkt\n  period: 2027-Q1\n  summary: {progress: 99}\n---\n"
+        . "```md\n# Example\n- [x] Example\n```\n# **First** goal\n- [X] Done\n<!-- - [ ] Comment -->\n"
+        . "## KR: Delivery\n- [ ] Work\n- [x] Plan\n<ifAuth>\n- [ ] SECRET_STEP\n</ifAuth>\n";
+    $loader->saveRaw(new PageId('goal'), $goal);
+    $saved = $loader->load(new PageId('goal'));
+    check($saved['meta']['title'] === 'First goal' && $saved['meta']['okr']['summary']['progress'] == 75, 'First H1, public summary and equal KR weight');
+    check(Okr::stamp($saved['raw']) === $saved['raw'], 'Idempotent OKR save');
+    $loader->saveRaw(new PageId('goal2'), "---\nokr: true\n---\n# Second\n- [ ] Test\n");
+    $loader->saveRaw(new PageId('empty'), "---\nokr: true\n---\n# Empty\n");
+    $loader->saveRaw(new PageId('private:goal'), "---\nokr: true\n---\n# Secret goal\n- [x] Test");
+    $loader->saveRaw(new PageId('hidden'), "---\nokr: true\nrequire_login: true\n---\n# Hidden goal\n- [x] Test");
+    $report = call($server, $alice, 'list_okrs', ['groupBy'=>'team', 'limit'=>1])['body']['result']->structuredContent;
+    check($report['summary']['objectives'] === 3 && $report['summary']['measured'] === 2 && $report['summary']['progress'] == 37.5, 'Aggregate before paging, ignore empty objectives');
+    check(count($report['groups']) === 2 && $report['nextOffset'] === 1 && count($report['objectives']) === 1, 'Group totals before paging');
+    $filtered = call($server, $alice, 'list_okrs', ['period'=>'2027-Q1', 'team'=>'Produkt'])['body']['result']->structuredContent;
+    check($filtered['objectives'][0]['keyResults'][1]['progress'] == 50 && $filtered['summary']['total'] === 2, 'Filtered KR details');
+    $member = call($server, $bob, 'list_okrs')['body']['result']->structuredContent;
+    check($member['summary']['objectives'] === 5 && $member['objectives'][1]['summary']['progress'] == 66.67, 'ACL and ifAuth visibility');
+    check(call($server, $alice, 'list_okrs', ['groupBy'=>'other'])['status'] === 400, 'Invalid OKR grouping');
     $expired = $keys->issue('alice');
     $keyPath = $root . '/users/mcp/' . substr(hash('sha256', 'alice'), 0, 32) . '.php';
     $stored = file_get_contents($keyPath);

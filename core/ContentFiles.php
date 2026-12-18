@@ -93,6 +93,10 @@ class ContentFiles
             if ($action !== 'save' && file_exists($target)) throw new RuntimeException('Målfilen finns redan. Välj ett annat namn.');
             if ($action === 'move') $raw = $old['raw'];
             $this->validate($raw);
+            if ($action !== 'move') {
+                $raw = Okr::stamp($raw);
+                $this->validate($raw);
+            }
             if (!is_dir(dirname($target)) && !mkdir(dirname($target), 0775, true)) throw new RuntimeException('Kunde inte skapa målmappen.');
             $this->path($targetName);
             if ($action !== 'upload') $this->history->snapshot(new PageId(substr(str_replace('/', ':', $name), 0, -3)), $old['raw'], true);

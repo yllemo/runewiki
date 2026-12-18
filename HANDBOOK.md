@@ -13,6 +13,8 @@ och behörighetskontroll. Se [MCP-konfiguration och säkerhet](readme-mcp.md).
 
 ## Administrationsguider
 
+- [OKR och måluppfyllelse](readme-okr.md) — hantera mål på wikisidor och följ upp dem under **Admin → OKR**.
+
 - [Installera Git-synk för GitHub och GitLab](readme-git-sync.md)
 - [Git-lagring, konflikter och återställning](readme-git.md)
 

@@ -64,6 +64,12 @@ class PageLoader
     /** H1 är visningstitel; metadata och filnamn används som reserv. */
     public static function displayTitle(PageId $id, array $meta, string $body): string
     {
+        return self::headingTitle($body) ?? (isset($meta['title']) && is_scalar($meta['title']) && trim((string) $meta['title']) !== ''
+            ? trim((string) $meta['title']) : $id->title());
+    }
+
+    public static function headingTitle(string $body): ?string
+    {
         $fence = null;
         foreach (preg_split('/\R/u', $body) as $line) {
             if (preg_match('/^ {0,3}(`{3,}|~{3,})(.*)$/', $line, $marker)) {
@@ -81,8 +87,7 @@ class PageLoader
             $title = trim(html_entity_decode(strip_tags($title), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
             if ($title !== '') return $title;
         }
-        return isset($meta['title']) && is_scalar($meta['title']) && trim((string) $meta['title']) !== ''
-            ? trim((string) $meta['title']) : $id->title();
+        return null;
     }
 
     public function save(PageId $id, array $meta, string $body): void
@@ -93,6 +98,7 @@ class PageLoader
     public function saveRaw(PageId $id, string $raw): void
     {
         if ($this->canRead && !($this->canRead)($id)) throw new RuntimeException('Åtkomst nekad.');
+        $raw = Okr::stamp($raw);
         $path = $id->toFilePath($this->contentDir);
         $dir = dirname($path);
         if (!is_dir($dir) && !mkdir($dir, 0775, true) && !is_dir($dir)) {
@@ -120,6 +126,7 @@ class PageLoader
 
     public function createRaw(PageId $id, string $raw): void
     {
+        $raw = Okr::stamp($raw);
         $path = $id->toFilePath($this->contentDir);
         $dir = dirname($path);
         if (!is_dir($dir) && !mkdir($dir, 0775, true) && !is_dir($dir)) throw new RuntimeException('Kunde inte skapa målmappen.');

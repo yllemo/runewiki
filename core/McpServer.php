@@ -101,7 +101,7 @@ class McpServer
             }
             $result = match ($rpc) {
                 'server/discover' => $modern ? ['supportedVersions' => self::VERSIONS, 'capabilities' => ['tools' => new stdClass()],
-                    'instructions' => 'Read-only wiki. Use list_pages, search_pages, read_page, list_taxonomies and read_taxonomy. Access is limited to the current key owner.'] : null,
+                    'instructions' => 'Read-only wiki. Use list_pages, search_pages, read_page, list_okrs, list_taxonomies and read_taxonomy. Access is limited to the current key owner.'] : null,
                 'initialize' => !$modern ? $this->initialize($params) : null,
                 'ping' => [],
                 'tools/list' => $this->listTools($params),
@@ -145,6 +145,9 @@ class McpServer
             'offset' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 100000],
             'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 100]];
         $definitions = [
+            ['list_okrs', 'Aggregate readable objectives and key results. Exact filters. Summary covers all matches, progress is a percentage or null for no measurements.',
+                $paging + ['groupBy' => ['type' => 'string', 'enum' => Okr::GROUPS]]
+                    + array_fill_keys(array_keys(Okr::FILTERS), ['type' => 'string', 'maxLength' => 256]), []],
             ['list_tables', 'List tables in a readable page, including names, columns and row counts.', ['id' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 256]], ['id']],
             ['read_table', 'Export a readable table by name or visible index (default 1), as JSON or CSV.', ['id' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 256], 'table' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 64], 'format' => ['type' => 'string', 'enum' => ['json', 'csv']]], ['id']],
             ['list_taxonomies', 'List readable taxonomy articles with pagination.', $paging, []],
@@ -184,7 +187,9 @@ class McpServer
                 throw new InvalidArgumentException('Invalid pagination argument');
             }
         }
-        if (in_array($name, ['list_tables', 'read_table'], true)) {
+        if ($name === 'list_okrs') {
+            $data = $this->content->okrs($identity, (array)$args, $args->offset ?? 0, $args->limit ?? 50);
+        } elseif (in_array($name, ['list_tables', 'read_table'], true)) {
             $data = $name === 'list_tables' ? $this->content->tables($args->id, $identity) : $this->content->table($args->id, $identity, $args->table ?? '1', $args->format ?? 'json');
             if ($data === null) return ['content' => [['type' => 'text', 'text' => 'Tabellen är inte tillgänglig.']], 'isError' => true];
         } elseif ($name === 'read_taxonomy') {

@@ -272,6 +272,10 @@ medieresurser och skyddas inte av artikelns namespace-inställning.
 
 ## Taxonomiverktyg
 
+`list_okrs` sammanställer läsbara mål och nyckelresultat. Använd exempelvis
+`{"period":"2027-Q1","groupBy":"team"}` eller `GET /api/okr?period=2027-Q1&groupBy=team`.
+Se [OKR-guiden](readme-okr.md) för behörigheter, filter och beräkningsregler.
+
 `list_taxonomies` listar läsbara taxonomiartiklar. `read_taxonomy` tar `id`
 och valfritt `format` (`tree`, `list`, `markdown`). Samma personliga nyckel
 fungerar även för `GET /api/taxonomy`.

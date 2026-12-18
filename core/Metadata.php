@@ -7,6 +7,7 @@ class Metadata
         return [
             'name' => ['label' => 'Namn', 'snippet' => 'name: ${1:Namn}'],
             'title' => ['label' => 'Titel', 'snippet' => 'title: ${1:Titel}'],
+            'okr' => ['label' => 'OKR – mål och nyckelresultat', 'snippet' => "okr:\n  period: \${1:2027-Q1}\n  team: \${2:Team}\n  owner: \${3:Ansvarig}\n  status: aktiv"],
             'require_login' => ['label' => 'Kräv inloggning för sidan (alla läsvägar)', 'snippet' => 'require_login: ${1|true,false|}'],
             'page_layout' => ['label' => 'Sidlayout: standard, bred utan sidomeny eller endast innehåll', 'snippet' => 'page_layout: ${1|default,wide,fullscreen|}'],
             'redirect' => ['label' => 'Omdirigering (redirect-plugin)', 'snippet' => 'redirect: ${1:https://example.com}'],

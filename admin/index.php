@@ -239,9 +239,19 @@ function removeExistingLogo(string $imgDir, string $type, ?string $keepExtension
 $errors  = [];
 $success = null;
 
-$validTabs = ['konto', 'mcp', 'metadata', 'anvandare', 'auth', 'texter', 'webbplats', 'lagring'];
+$validTabs = ['konto', 'mcp', 'metadata', 'anvandare', 'auth', 'texter', 'webbplats', 'lagring', 'okr'];
 $requestedTab = $_POST['active_tab'] ?? $_GET['tab'] ?? '';
 $activeTab = in_array($requestedTab, $validTabs, true) ? $requestedTab : 'konto';
+if ($activeTab === 'okr' && isset($_GET['new_okr']) && ($_SERVER['REQUEST_METHOD'] ?? '') === 'GET') {
+    $newId = is_string($_GET['new_okr']) ? trim($_GET['new_okr']) : '';
+    $target = new PageId($newId);
+    if ($newId === $target->id() && strlen($newId) <= 256 && !str_starts_with(implode('.', $target->nameParts()), '_')
+        && !in_array(explode(':', $newId)[0], ['admin', 'api', 'chat', 'images', 'mcp', 'core', 'config', 'bin', 'content', 'data', 'plugins', 'skills'], true)) {
+        header('Location: ' . $target->editUrl() . '&template=okr');
+        exit;
+    }
+    $errors[] = 'Ange ett giltigt sid-ID, exempelvis mal:introduktion.';
+}
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     $action = (string) ($_POST['action'] ?? '');
@@ -609,11 +619,54 @@ ob_start();
 <?php
 $tabLabels = ['filer' => 'Content-filer', 'konto' => 'Mitt lösenord', 'mcp' => 'Min MCP-nyckel', 'metadata' => 'Metadata', 'anvandare' => 'Användare', 'auth' => 'Inloggning', 'texter' => 'Texter', 'webbplats' => 'Webbplats'];
 ?>
-<?php $tabLabels['lagring'] = 'Lagring'; ?>
+<?php $tabLabels['lagring'] = 'Lagring'; $tabLabels['okr'] = 'OKR'; ?>
 <div class="gbg-admin-tabs" role="tablist">
     <?php foreach ($tabLabels as $tabKey => $tabLabel): ?>
         <button type="button" class="gbg-admin-tab<?= $tabKey === $activeTab ? ' active' : '' ?>" data-tab="<?= Helpers::e($tabKey) ?>"><?= Helpers::e($tabLabel) ?></button>
     <?php endforeach; ?>
+</div>
+
+<div class="gbg-admin-panel" data-panel="okr" <?= $activeTab === 'okr' ? '' : 'hidden' ?>>
+<?php if ($activeTab === 'okr'):
+    $okrFilters = [];
+    $okrFilters['groupBy'] = in_array($_GET['groupBy'] ?? null, Okr::GROUPS, true) ? $_GET['groupBy'] : 'team';
+    foreach (Okr::FILTERS as $field => $label) {
+        $value = $_GET[$field] ?? '';
+        if (is_string($value) && trim($value) !== '') $okrFilters[$field] = trim($value);
+    }
+    $okrReader = new McpContent($root . '/content', $auth, $namespaces,
+        new Acl(Helpers::loadConfig($root . '/config/acl.php')['groups'] ?? []));
+    $okrReport = $okrReader->okrs(['user' => $currentUser, 'ifAuth' => true], $okrFilters);
+?>
+    <h2>Mål och nyckelresultat</h2>
+    <form method="get" action="/admin/" class="okr-filters">
+        <input type="hidden" name="tab" value="okr">
+        <label>Sid-ID för nytt mål<input name="new_okr" type="text" placeholder="mal:introduktion" maxlength="256" required></label>
+        <button class="gbg-btn gbg-btn-primary" type="submit">Öppna mål i editorn</button>
+    </form>
+    <details>
+        <summary>Inställningar och beräkning</summary>
+        <p>Välj <strong>OKR – nytt mål</strong> i editorn på en tom sida. Ange period, team, ansvarig och status i sidans YAML. Första # rubriken är målets titel. Under <a href="/admin/?tab=metadata">Metadata</a> kan du styra visning och redigeringsförslag för fältet okr.</p>
+        <p>Tryck Ctrl+Space på en tom rad för att lägga till ett mätetal, exempelvis <code>- [12/20] Intervjuer</code> (60 %), eller ett ja/nej-resultat. Under <code>## KR: Namn</code> räknas kryssrutorna som delsteg. Varje nyckelresultat väger lika. Målen utan resultat visas men ingår inte i snittet.</p>
+        <p>Visa översikten på en wikisida med <code>{{okr}}</code> eller <code>{{okr|period=2027-Q1|team=Produkt}}</code>. Endast mål du får läsa visas.</p>
+    </details>
+    <form method="get" action="/admin/" class="okr-filters">
+        <input type="hidden" name="tab" value="okr">
+        <label>Gruppera efter
+            <select name="groupBy">
+            <?php foreach (Okr::GROUPS as $field): ?>
+                <option value="<?= $field ?>" <?= $okrFilters['groupBy'] === $field ? 'selected' : '' ?>><?= Okr::FILTERS[$field] ?></option>
+            <?php endforeach; ?>
+            </select>
+        </label>
+        <?php foreach (Okr::FILTERS as $field => $label): ?>
+            <label><?= $label ?><input type="text" name="<?= $field ?>" value="<?= Helpers::e($okrFilters[$field] ?? '') ?>"></label>
+        <?php endforeach; ?>
+        <button class="gbg-btn gbg-btn-primary" type="submit">Visa urval</button>
+        <a href="/admin/?tab=okr">Visa alla</a>
+    </form>
+    <?= OkrView::render($okrReport) ?>
+<?php endif; ?>
 </div>
 
 <div class="gbg-admin-panel" data-panel="lagring" <?= $activeTab === 'lagring' ? '' : 'hidden' ?>>
@@ -1138,7 +1191,13 @@ $tabLabels = ['filer' => 'Content-filer', 'konto' => 'Mitt lösenord', 'mcp' => 
         tabs.forEach(function (t) { t.classList.toggle('active', t.dataset.tab === name); });
         panels.forEach(function (p) { p.hidden = p.dataset.panel !== name; });
     }
-    tabs.forEach(function (t) { t.addEventListener('click', function () { activate(t.dataset.tab); }); });
+    tabs.forEach(function (t) { t.addEventListener('click', function () {
+        if (t.dataset.tab === 'okr' && !document.querySelector('.okr-filters')) {
+            window.location.assign('/admin/?tab=okr');
+            return;
+        }
+        activate(t.dataset.tab);
+    }); });
     activate(<?= json_encode($activeTab) ?>);
     var git = document.getElementById('git-actions');
     if (git) git.addEventListener('submit', function (event) {

@@ -2020,3 +2020,25 @@ button.tag-pick-btn:hover { background: var(--accent-hover); }
 .table-paste-dialog::backdrop { background:rgba(0,0,0,.5); }
 .table-paste-dialog textarea { display:block; width:100%; height:240px; padding:.6rem; margin:.8rem 0; font:13px/1.5 monospace; background:var(--bg-subtle); color:var(--text-color); border:1px solid var(--border-color); }
 .table-paste-dialog button { padding:.5rem .75rem; margin-right:.5rem; border:1px solid var(--border-color); border-radius:4px; background:var(--bg-subtle); color:var(--text-color); cursor:pointer; }
+
+/* OKR objectives and dashboards */
+.okr-summary, .okr-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .6rem 1.25rem;
+    padding: .8rem 1rem;
+    margin: .8rem 0;
+    background: var(--bg-subtle);
+    border-radius: var(--radius);
+    overflow-wrap: anywhere;
+}
+.okr-report > .okr-summary { border-inline-start: .25rem solid var(--accent); }
+.okr-report article { padding: 1rem 0; border-bottom: 1px solid var(--border-color); overflow-wrap: anywhere; }
+.okr-report summary { cursor: pointer; color: var(--link-color); }
+.okr-meter { display: inline-flex; gap: .6rem; align-items: center; white-space: nowrap; }
+.okr-summary .okr-meter { margin-inline-start: auto; }
+.okr-meter progress { width: min(9rem, 32vw); accent-color: var(--accent); }
+.okr-filters { align-items: end; }
+.okr-filters label { flex: 1 1 10rem; min-width: 0; }
+.okr-filters input { display: block; width: 100%; box-sizing: border-box; }

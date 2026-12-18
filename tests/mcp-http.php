@@ -84,6 +84,42 @@ PHP);
     check((bool) preg_match('/name="csrf_token" value="([^"]+)"/', $page['body'], $m), 'Admin CSRF token');
     $csrf = $m[1];
     $svgHeaders = ['Cookie: ' . $cookie, 'Content-Type: application/x-www-form-urlencoded'];
+    if (in_array('--okr-only', $argv, true)) {
+        $newGoal = request($base . '/admin/?tab=okr&new_okr=goal', 'GET', $svgHeaders);
+        check(in_array('Location: /goal?do=edit&template=okr', $newGoal['headers'], true), 'Admin opens new objective');
+        $template = request($base . '/goal?do=edit&template=okr', 'GET', $svgHeaders);
+        check(str_contains($template['body'], 'owner: alice') && !is_file($fixture . '/content/goal.md'), 'OKR draft template only');
+        $saveGoal = fn(string $body) => request($base . '/goal?do=save', 'POST', $svgHeaders,
+            http_build_query(['csrf_token' => $csrf, 'body' => $body]));
+        $metric = "---\nokr: true\n---\n# Intervjuer\n- [12/20] Kunder\n- [x] Pilot\n";
+        check($saveGoal($metric)['status'] === 302, 'Save quantitative result');
+        check(str_contains(file_get_contents($fixture . '/content/goal.md'), 'progress: 80'), '60 and 100 percent average');
+        $metricApi = request($base . '/api/okr?id=goal', 'GET', ['Authorization: Bearer ' . $bobKey]);
+        $result = json_decode($metricApi['body'], true)['objectives'][0]['keyResults'][0];
+        check($result['current'] === 12 && $result['target'] === 20 && $result['progress'] === 60, 'Measured values in API');
+        check($saveGoal(str_replace('12/20', '12/0', $metric))['status'] === 422, 'Require a positive target');
+        check($saveGoal(str_replace('12/20', '22/20', $metric))['status'] === 302, 'Allow overachievement');
+        check(str_contains(file_get_contents($fixture . '/content/goal.md'), 'progress: 100'), 'Cap overachievement');
+        $rawGoal = "---\nokr:\n  team: Produkt\n  owner: Alex\n  period: 2027-Q1\n---\n# Nöjdare kunder\n- [x] Pilot\n## KR: Leverans\n- [x] A\n- [ ] B\n";
+        check($saveGoal($rawGoal)['status'] === 302, 'Save OKR via editor');
+        $saved = file_get_contents($fixture . '/content/goal.md');
+        check(str_contains($saved, 'progress: 75'), 'Persist calculated progress');
+        check(str_contains(request($base . '/goal?do=edit&template=okr', 'GET', $svgHeaders)['body'], 'owner: Alex'), 'Keep existing objective');
+        check($saveGoal("---\nokr: true\n---\n- [ ] Missing heading")['status'] === 422, 'Require an objective heading');
+        file_put_contents($fixture . '/content/dashboard.md', "# Översikt\n{{okr|team=Produkt}}");
+        check(str_contains(request($base . '/dashboard')['body'], '75 %'), 'Dashboard renders');
+        check(str_contains(request($base . '/admin/?tab=okr&team=Produkt', 'GET', $svgHeaders)['body'], 'Nöjdare kunder'), 'Admin OKR view');
+        $change = request($base.'/admin/?do=content_files','POST',$svgHeaders,http_build_query([
+            'operation'=>'save','path'=>'goal.md','revision'=>hash('sha256',$saved),'csrf_token'=>$csrf,
+            'raw'=>str_replace('[ ] B','[x] B', $saved)]));
+        check($change['status'] === 200 && str_contains(file_get_contents($fixture . '/content/goal.md'), 'progress: 100'), 'Raw editor recalculates');
+        check(str_contains(request($base . '/dashboard')['body'], '100 %'), 'Live dashboard refresh');
+        check(request($base . '/api/okr')['status'] === 401, 'API requires a key');
+        $response = request($base . '/api/okr?team=Produkt&limit=1', 'GET', ['Authorization: Bearer ' . $bobKey]);
+        check(json_decode($response['body'], true)['summary']['progress'] === 100, 'API result');
+        echo "PASS: OKR editor, YAML, dashboard, admin, raw editor and authenticated API\n";
+        return;
+    }
     $gitPost = ['action'=>'save_storage', 'active_tab'=>'lagring', 'storage'=>'git', 'git_url'=>'git@gitlab.com:team/docs/wiki.git',
         'git_branch'=>'main', 'storage_password'=>'test-password', 'csrf_token'=>$csrf];
     $saveStorage = fn(array $fields) => request($base . '/admin/', 'POST', $svgHeaders, http_build_query($fields + $gitPost));

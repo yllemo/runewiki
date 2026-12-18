@@ -25,7 +25,7 @@
 
 class Parser
 {
-    public const VERSION = '27';
+    public const VERSION = '28';
     private const CALLOUTS = [
         'simple' => '', 'info' => 'Information', 'note' => 'Notering',
         'tip' => 'Tips', 'important' => 'Viktigt', 'warning' => 'Varning',
@@ -138,6 +138,11 @@ class Parser
         for ($i = 0, $count = count($lines); $i < $count;) {
             $line = $lines[$i];
             if (trim($line) === '') { $i++; continue; }
+            if ($this->pageLoader && preg_match('/^ {0,3}\{\{okr(\|[^{}]*)?\}\}[ \t]*$/', $line, $okr)) {
+                $html[] = OkrView::overview($okr[1] ?? '', $this->pageLoader,
+                    $this->isAuthenticated !== null && ($this->isAuthenticated)(), $this->canReadPage);
+                $i++; continue;
+            }
             if (preg_match('/^ {0,3}\{\{tag-\[([^\]\r\n]+)\](?:#([0-9]+))?((?:\|(?:list|numbered|compact|cards|noheading))*)\}\}[ \t]*$/u', $line, $tagged)) {
                 $tag = trim($tagged[1]);
                 $limit = max(1, min(100, (int)(($tagged[2] ?? '') !== '' ? $tagged[2] : 10)));
@@ -306,6 +311,7 @@ class Parser
 
     private function startsBlock(array $lines, int $i): bool
     {
+        if ($this->pageLoader && preg_match('/^ {0,3}\{\{okr(\|[^{}]*)?\}\}[ \t]*$/', $lines[$i])) return true;
         if (preg_match('/^ {0,3}\{\{tag-\[([^\]\r\n]+)\](?:#[0-9]+)?(?:\|(?:list|numbered|compact|cards|noheading))*\}\}[ \t]*$/u', $lines[$i])) return true;
         if (preg_match('/^ {0,3}\{\{recent(?:#[0-9]+)?(?:\|(?:list|numbered|compact|cards|noheading))*\}\}[ \t]*$/', $lines[$i])) return true;
         return $this->calloutOpening($lines[$i]) !== null

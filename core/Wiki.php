@@ -310,7 +310,8 @@ class Wiki
         // Länktitlar kan bero på besökarens läsrättigheter.
         $cacheTitles = !$this->aclConfigured && empty($this->config['auth_enabled'])
             && !str_contains($page['body'], '[[') && !str_contains($page['body'], '](');
-        $dynamicPage = $this->plugins->hasHook('page_markdown') || str_contains($page['body'], '{{recent') || str_contains($page['body'], '{{tag-[');
+        $dynamicPage = $this->plugins->hasHook('page_markdown') || str_contains($page['body'], '{{recent')
+            || str_contains($page['body'], '{{tag-[') || str_contains($page['body'], '{{okr');
         $bodyHtml = $cacheTitles && !$dynamicPage ? $this->cache->get($cacheKey) : null;
 
         if ($bodyHtml === null) {
@@ -320,6 +321,9 @@ class Wiki
             $bodyHtml = $this->parser->toHtml($markdown);
             if ($cacheTitles && !$dynamicPage) $this->cache->set($cacheKey, $bodyHtml);
         }
+
+        $objective = Okr::objective($page['meta'], $page['body'], $authenticated);
+        if ($objective) $bodyHtml = OkrView::summary($objective) . $bodyHtml;
 
         // Hooks som alltid körs, även vid cache-träff
         $ctx = $this->plugins->trigger('page_view', [
@@ -558,7 +562,14 @@ class Wiki
         $newBody = str_starts_with(basename($id->toFilePath($this->root . '/content')), '_')
             ? ''
             : FrontMatter::build(['title' => $id->title(), 'tags' => ['example']], '# ' . $id->title() . "\n\n");
+        $okrTemplate = $newBody === '' ? null : FrontMatter::build(['okr' => [
+            'period' => date('Y') . '-Q' . (int)ceil((int)date('n') / 3),
+            'team' => '', 'owner' => $this->auth->currentUser() ?? '', 'status' => 'planerad',
+        ]], '# ' . $id->title() . "\n\n- [ ] Första nyckelresultatet\n- [0/20] Antal genomförda intervjuer\n\n## KR: Resultat med delsteg\n- [ ] Första delsteget\n- [ ] Andra delsteget\n");
+        if (!$existing && $okrTemplate && ($_GET['template'] ?? '') === 'okr') $newBody = $okrTemplate;
         $editForm = $this->templates->render('edit', [
+            'okrTemplate' => $okrTemplate,
+            'defaultDraft' => !$existing && $submittedRaw === null && $newBody !== $okrTemplate,
             'metadataSettings' => Metadata::settings($this->root),
             'error' => $error,
             'pageId'    => $id,
@@ -733,7 +744,10 @@ class Wiki
         }
 
         // Editorn skickar hela råfilen — separera frontmatter från brödtext
-        try { [$postedMeta, $postedBody] = FrontMatter::parse($rawContent, true); }
+        try {
+            [$postedMeta, $postedBody] = FrontMatter::parse($rawContent, true);
+            $postedMeta = Okr::metadata($postedMeta, $postedBody);
+        }
         catch (InvalidArgumentException $e) {
             http_response_code(422);
             return $this->handleEdit($rawId, $rawContent, $e->getMessage());

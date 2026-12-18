@@ -1,5 +1,6 @@
 <?php
 // Run with: php tests/auth-visibility.php
+spl_autoload_register(static function ($class) { require_once __DIR__ . '/../core/' . $class . '.php'; });
 require_once __DIR__ . '/../core/Helpers.php';
 require_once __DIR__ . '/../core/PageId.php';
 require_once __DIR__ . '/../core/Parser.php';
@@ -13,6 +14,9 @@ function check(bool $condition, string $message): void
 }
 
 $loggedIn = false;
+$okrBody = "# Public goal\n- [x] Visible\n<ifAuth>\n- [ ] Secret\n</ifAuth>";
+check(Okr::objective(['okr'=>true], $okrBody, false)['summary']['progress'] == 100, 'Hidden results excluded from public OKR');
+check(Okr::objective(['okr'=>true], $okrBody, true)['summary']['progress'] == 50, 'Members see all OKR results');
 $parser = new Parser(isAuthenticated: function () use (&$loggedIn): bool { return $loggedIn; });
 $markdown = "Public before\n<ifAuth>\n**Members only**\n<ifAuth>\nNested private\n</ifAuth>\nStill private\n</ifAuth>\nPublic after";
 $html = $parser->toHtml($markdown);

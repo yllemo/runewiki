@@ -13,6 +13,8 @@
 
 ## Skriva och samarbeta
 
+- [Använd RuneWiki som OKR-system](guide-okr.md) — från första mål och mätetal till kvartalsuppföljning.
+
 - [Editorn](readme-editor.md) — import, helskärm, bilder och Mermaid-redigering.
 - [SVG](readme-svg.md) — skapa illustrationer, redigera kod och spara media.
 - [Samarbete](readme-colab.md) — blockkommentarer, behörigheter och export.
@@ -55,6 +57,8 @@
 - [Ta bort namespaces och städa tomma mappar](readme-editor.md#ta-bort-ett-namespace)
 
 ## Strukturerat innehåll och export
+
+- [Målstyrning med OKR](readme-okr.md) — mål, nyckelresultat, grupperade översikter och API-frågor.
 
 - [Taxonomier: begreppsträd, MCP och HTTP-API](readme-taxonomy.md)
 - [Namngivna tabeller och CSV/JSON-export](readme-tables.md)

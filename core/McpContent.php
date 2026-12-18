@@ -64,6 +64,16 @@ class McpContent
         }
         return ['pages' => $items, 'nextOffset' => $hasMore ? $offset + $limit : null];
     }
+    public function okrs(array $identity, array $filters = [], int $offset = 0, ?int $limit = null): array
+    {
+        return Okr::report(new PageLoader($this->contentDir), function ($id) use ($identity) {
+            $page = $this->read($id, $identity);
+            if (!$page) return null;
+            [$meta, $body] = FrontMatter::parse($page['markdown']);
+            return Okr::objective($meta, $body, ($identity['ifAuth'] ?? false) === true);
+        }, $filters, $offset, $limit);
+    }
+
     public function taxonomy(string $id, array $identity, string $format = 'tree'): ?array
     {
         $page = $this->read($id, $identity);

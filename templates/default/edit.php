@@ -22,6 +22,9 @@ $mediaNsJson   = json_encode($pageId->namespace(), JSON_UNESCAPED_UNICODE);
         <div class="gbg-editor-toolbar">
             <label for="monaco-container">Innehåll (Markdown)</label>
             <div class="gbg-editor-toolbar-actions">
+                <?php if (!empty($okrTemplate)): ?>
+                <button type="button" id="editor-okr-btn" class="gbg-btn gbg-btn-outline" disabled><?= !empty($defaultDraft) ? 'Mall – OKR' : 'Lägg till OKR' ?></button>
+                <?php endif; ?>
                 <button type="button" id="editor-import-btn" class="gbg-btn gbg-btn-outline" disabled>Importera fil</button>
                 <button type="button" id="editor-fullscreen-btn" class="gbg-btn gbg-btn-outline" aria-pressed="false" disabled>Helskärm</button>
                 <span id="media-upload-status" class="gbg-upload-inline-status" aria-live="polite"></span>
@@ -69,6 +72,7 @@ $mediaNsJson   = json_encode($pageId->namespace(), JSON_UNESCAPED_UNICODE);
     <p class="gbg-hint">Word-bilder importeras inte. PDF läses som text; tabeller och spalter kan behöva justeras. Skannade PDF:er kräver OCR. Ändringen kan ångras med Ctrl+Z och sparas först när du väljer Spara.</p>
 </dialog>
 <script src="<?= Helpers::e($assetUrl('js/editor-tools.js')) ?>"></script>
+<script src="<?= Helpers::e($assetUrl('js/editor-okr.js')) ?>"></script>
 <?php $svgNamespace = $pageId->namespace(); include __DIR__ . '/svg-editor.php'; ?>
 
 <script>
@@ -117,6 +121,7 @@ window.WIKI_MEDIA_NS  = <?= $mediaNsJson ?>;
 
         var Snippet = monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet;
         window.WikiEditorTools(editor);
+        window.WikiOkrEditor(editor, <?= json_encode($okrTemplate ?? null, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>, <?= !empty($defaultDraft) ? 'true' : 'false' ?>);
         window.WikiSvgEditor.bindEditor(editor);
         var Kind    = monaco.languages.CompletionItemKind;
 
@@ -395,6 +400,10 @@ window.WIKI_MEDIA_NS  = <?= $mediaNsJson ?>;
             { label: 'Taxonomi – nivådiagram', ins: ':::taxonomi Informationsstruktur | view=icicle\n- Information {#information}\n  - Styrande {#governance}\n    - Policy {#policy}\n    - Riktlinje {#guideline}\n  - Stödjande {#guidance}\n    - Guide {#guide}\n    - Mall {#template}\n:::\n${0}', detail: 'Hierarkin visas i horisontella nivåer' },
             { label: 'Taxonomi – begreppsträd', ins: ':::taxonomi ${1:Ämnesområden}\n- ${2:Teknik} {#teknik}\n  - ${3:Programvara} {#programvara}\n  - Infrastruktur {#infrastruktur}\n:::\n${0}', detail: 'Taxonomiträd för visning och MCP/API-export. Två blanksteg per nivå.' },
             { label: 'YAML – taxonomi', ins: 'taxonomy: true', detail: 'Markera artikeln som taxonomi i befintlig YAML-frontmatter' },
+            { label: 'OKR – nyckelresultat (ja/nej)', ins: '- [ ] ${1:Nyckelresultat}', detail: 'Markera med [x] när resultatet är uppnått' },
+            { label: 'OKR – mätetal (utfall/mål)', ins: '- [${1:0}/${2:20}] ${3:Antal genomförda intervjuer}', detail: 'Exempel: [12/20] ger 60 %' },
+            { label: 'OKR – nyckelresultat med delsteg', ins: '## KR: ${1:Nyckelresultat}\n- [ ] ${2:Första delsteget}\n- [ ] ${3:Andra delsteget}', detail: 'Kryssrutorna ger tillsammans ett resultat' },
+            { label: 'OKR – översikt', ins: '{{okr}}', detail: 'Alla läsbara mål. Filtrera med {{okr|period=2027-Q1|team=Produkt}}' },
             { label: 'Button – länkknapp', ins: '{{button:${1:https://example.com}|${2:Öppna sidan}|${3|blue,green,red,purple,gray|}}}${0}', detail: 'Knapp i vald färg, öppnas i ny flik. Intern länk: /namespace/sida' },
             { label: 'iframe inbäddad sida', ins: '{{iframe:${1:https://example.com}|${2:Sidans titel}|${3:600}}}\n${0}', detail: 'Inbäddad sida med höjd i pixlar och länk till ny flik' },
             // Rubriker

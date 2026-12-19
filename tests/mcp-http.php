@@ -85,6 +85,15 @@ PHP);
     $csrf = $m[1];
     $svgHeaders = ['Cookie: ' . $cookie, 'Content-Type: application/x-www-form-urlencoded'];
     if (in_array('--okr-only', $argv, true)) {
+        file_put_contents($fixture . '/content/brief.md', "---\nskill:\n  enabled: true\n  description: Veckans beslut\n  include: [start]\n---\n# Veckorapport\nSammanfatta besluten.");
+        $apiHeaders = ['Authorization: Bearer ' . $bobKey];
+        check(request($base.'/api/skills')['status'] === 401, 'Skills API requires key');
+        check(str_contains(request($base.'/api/skills','GET',$apiHeaders)['body'], 'Veckorapport'), 'List wiki skills');
+        check(str_contains(request($base.'/api/skills?id=brief','GET',$apiHeaders)['body'], 'Sammanfatta'), 'Read wiki skill');
+        check(request($base.'/api/skills?id=start','GET',$apiHeaders)['status'] === 404, 'Reject ordinary page');
+        $skill = request($base.'/chat/?action=get-skill&skill=wiki:brief')['body'];
+        check(str_contains($skill,'Visible') && !str_contains($skill,'HTTP_HIDDEN_SECRET'), 'Chat filters skill references');
+        check(str_contains(request($base.'/brief2?do=edit&template=skill','GET',$svgHeaders)['body'], '## Uppdrag'), 'Skill template');
         $newGoal = request($base . '/admin/?tab=okr&new_okr=goal', 'GET', $svgHeaders);
         check(in_array('Location: /goal?do=edit&template=okr', $newGoal['headers'], true), 'Admin opens new objective');
         $template = request($base . '/goal?do=edit&template=okr', 'GET', $svgHeaders);

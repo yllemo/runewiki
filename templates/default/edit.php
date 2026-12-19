@@ -23,6 +23,7 @@ $mediaNsJson   = json_encode($pageId->namespace(), JSON_UNESCAPED_UNICODE);
             <label for="monaco-container">Innehåll (Markdown)</label>
             <div class="gbg-editor-toolbar-actions">
                 <?php if (!empty($okrTemplate)): ?>
+                <button type="button" id="editor-skill-btn" class="okr-editor-action" disabled><span>AI-skill</span></button>
                 <button type="button" id="editor-okr-btn" class="okr-editor-action" disabled>
                     <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>
                     <span><?= !empty($defaultDraft) ? 'Mall – OKR' : 'Lägg till OKR' ?></span>
@@ -124,6 +125,7 @@ window.WIKI_MEDIA_NS  = <?= $mediaNsJson ?>;
 
         var Snippet = monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet;
         window.WikiEditorTools(editor);
+        window.WikiOkrEditor(editor, <?= json_encode($skillTemplate ?? null, JSON_HEX_TAG | JSON_HEX_AMP) ?>, <?= !empty($defaultDraft) ? 'true' : 'false' ?>, 'skill');
         window.WikiOkrEditor(editor, <?= json_encode($okrTemplate ?? null, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>, <?= !empty($defaultDraft) ? 'true' : 'false' ?>);
         window.WikiSvgEditor.bindEditor(editor);
         var Kind    = monaco.languages.CompletionItemKind;

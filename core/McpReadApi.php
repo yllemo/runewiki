@@ -1,8 +1,8 @@
 <?php
 /** Use the MCP authentication, schema validation and visibility rules for HTTP too. */
-final class OkrApi
+final class McpReadApi
 {
-    public static function handle(McpServer $server, array $http, array $query): array
+    public static function handle(McpServer $server, array $http, array $query, string $tool): array
     {
         $method = $http['REQUEST_METHOD'] ?? 'GET';
         if (!in_array($method, ['GET', 'OPTIONS'], true)) {
@@ -18,9 +18,12 @@ final class OkrApi
         $http['HTTP_ACCEPT'] = 'application/json, text/event-stream';
         $http['HTTP_MCP_PROTOCOL_VERSION'] = '2025-11-25';
         $response = $server->handle($http, json_encode(['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call',
-            'params' => ['name' => 'list_okrs', 'arguments' => (object)$query]], JSON_THROW_ON_ERROR));
+            'params' => ['name' => $tool, 'arguments' => (object)$query]], JSON_THROW_ON_ERROR));
         if (isset($response['headers']['Access-Control-Allow-Methods'])) $response['headers']['Access-Control-Allow-Methods'] = 'GET, OPTIONS';
-        if (isset($response['body']['result'])) $response['body'] = $response['body']['result']->structuredContent;
+        if ($response['body']['result']->isError ?? false) {
+            $response['status'] = 404;
+            $response['body'] = ['error' => 'Not found'];
+        } elseif (isset($response['body']['result'])) $response['body'] = $response['body']['result']->structuredContent;
         elseif (isset($response['body']['error'])) $response['body'] = ['error' => $response['body']['error']['message']];
         return $response;
     }

@@ -1,6 +1,12 @@
 <?php
 final class OkrView
 {
+    public static function afterTitle(string $html, string $panel): string
+    {
+        $heading = strpos($html, '</h1>');
+        return substr_replace($html, $panel, $heading === false ? 0 : $heading + 5, 0);
+    }
+
     /** Mark source rows before parsing so identical labels and ordinary task lists stay distinct. */
     public static function markInputs(string $body, array $controls, array &$rows, bool $editable): string
     {
@@ -35,7 +41,7 @@ final class OkrView
         foreach (['current' => ['Utfall', $current], 'target' => ['Mål', $target]] as $key => [$label, $number]) {
             $display = Helpers::e(str_replace('.', ',', $number));
             $values .= '<label><span>' . $label . '</span>' . ($editable
-                ? '<input inputmode="decimal" name="' . $key . '" aria-label="' . $label . ' för ' . $name . '" value="' . $display . '">'
+                ? '<input inputmode="decimal" name="' . $key . '" aria-label="' . $label . ' för ' . $name . '" value="' . $display . '"><strong class="okr-print-value">' . $display . '</strong>'
                 : '<strong>' . $display . '</strong>') . '</label>';
         }
         $save = $editable ? '<button type="button" class="gbg-btn" disabled>Spara</button>' : '';

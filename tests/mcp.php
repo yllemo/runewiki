@@ -37,7 +37,7 @@ try {
     }
     $discovery = rpc($server, $alice, 'server/discover');
     check($discovery['status'] === 200 && $discovery['body']['result']->resultType === 'complete', 'Modern discovery');
-    check(count(rpc($server, $alice, 'tools/list')['body']['result']->tools) === 8, 'Eight read-only tools');
+    check(count(rpc($server, $alice, 'tools/list')['body']['result']->tools) === 10, 'Ten read-only tools');
     check(rpc($server, $alice, 'ping')['body']['result']->resultType === 'complete', 'Modern ping');
     check(rpc($server, $alice, 'unknown')['status'] === 404, 'Modern unknown method is 404');
     check(rpc($server, $alice, 'tools/list', [], ['HTTP_MCP_METHOD' => 'ping'])['body']['error']['code'] === -32020, 'Method header mismatch');
@@ -83,7 +83,7 @@ try {
     check(rpc($server, $alice, 'tools/call', ['name' => 'read_page'], ['HTTP_MCP_NAME' => 'search_pages'])['body']['error']['code'] === -32020, 'Name header mismatch');
     $legacy = rpc($server, $alice, 'initialize', ['protocolVersion' => '2025-11-25', 'capabilities' => new stdClass(), 'clientInfo' => (object) ['name' => 'test', 'version' => '1']], ['HTTP_MCP_PROTOCOL_VERSION' => ''], '2025-11-25');
     check($legacy['body']['result']->protocolVersion === '2025-11-25', 'Legacy handshake');
-    check(count(rpc($server, $alice, 'tools/list', [], [], '2025-11-25')['body']['result']->tools) === 8, 'Legacy tools');
+    check(count(rpc($server, $alice, 'tools/list', [], [], '2025-11-25')['body']['result']->tools) === 10, 'Legacy tools');
     $headers = ['HTTPS' => 'on', 'REQUEST_METHOD' => 'POST', 'HTTP_AUTHORIZATION' => 'Bearer ' . $alice,
         'CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json, text/event-stream', 'HTTP_MCP_PROTOCOL_VERSION' => '2025-11-25'];
     check($server->handle($headers, '{')['body']['error']['code'] === -32700, 'Parse error');
@@ -140,6 +140,15 @@ try {
     $bob = $keys->issue('bob', true);
     $auth->setUserGroups('bob', ['private-reader']);
     $loader = new PageLoader($root . '/content');
+    $loader->saveRaw(new PageId('brief'), "---\nskill:\n  description: Test\n  include: [start, 'private:secret']\n---\n# Brief\nSummarize\n<ifAuth>\nHIDDEN_TASK\n</ifAuth>");
+    $loader->saveRaw(new PageId('private:brief'), "---\nskill: true\n---\n# Private");
+    $loader->saveRaw(new PageId('disabled'), "---\nskill:\n  enabled: false\n---\n# Disabled");
+    $skills = call($server, $alice, 'list_skills')['body']['result']->structuredContent;
+    check(array_column($skills['skills'], 'name') === ['Brief'], 'List only active, readable skills');
+    $brief = call($server, $alice, 'read_skill', ['id'=>'brief'])['body']['result']->structuredContent;
+    check(count($brief['references']) === 1 && !str_contains(json_encode($brief), 'HIDDEN'), 'Skill ACL and ifAuth');
+    $brief = call($server, $bob, 'read_skill', ['id'=>'brief'])['body']['result']->structuredContent;
+    check(count($brief['references']) === 2 && str_contains(json_encode($brief), 'HIDDEN_TASK'), 'Authorized references');
     $goal = "---\ntitle: Old\nokr:\n  team: Produkt\n  period: 2027-Q1\n  summary: {progress: 99}\n---\n"
         . "```md\n# Example\n- [x] Example\n```\n# **First** goal\n- [X] Done\n<!-- - [ ] Comment -->\n"
         . "## KR: Delivery\n- [ ] Work\n- [x] Plan\n<ifAuth>\n- [ ] SECRET_STEP\n</ifAuth>\n";

@@ -39,7 +39,7 @@ kontext i AI-chatt. Innehållet ligger kvar som vanliga filer på din server.
 | **Visualisera** | Mermaid med zoom och liveförhandsvisning, SVG-editor med wikimallar och bildstorlekar direkt i Markdown. |
 | **Hitta och länka** | Sökning, taggar, wikilänkar, bakåtlänkar, rubrikbokmärken, menyer med underpunkter och sidlistor efter tagg eller senaste ändring. |
 | **Samarbeta** | Kommentarer kopplade till artikelblock, med separata inställningar för läsning och feedback. |
-| **Använd AI** | Klientdriven chatt med sidkontext, skills och en OpenAI-kompatibel modellanslutning. |
+| **Använd AI** | Klientdriven chatt med sidkontext, [wiki-skills och slash-kommandon](guide-skills.md). Anslut en OpenAI-kompatibel modell eller Ollama. |
 | **Anslut verktyg** | MCP-server och export-API med personliga nycklar för sidor, taxonomier och tabeller. |
 | **Administrera** | Rå fileditor, mappar, flytt, namnbyte, borttagning av filer och namespaces, flervalsuppladdning, versionshistorik, ZIP-export och import i delar. |
 | **Styr åtkomst** | Lokala konton, OIDC och AD/LDAP, namespace-behörigheter, skyddade namespaces via admin och inloggningskrav per sida. |
@@ -184,6 +184,18 @@ kräva inloggning på alla artikelns läsvägar, inklusive sökning och chatt.
 MCP kräver då en personlig nyckel som tillåter inloggat innehåll (`ifAuth`).
 Det gäller även om global redigeringsinloggning är avstängd. Direktlänkade
 bilder i `images/` omfattas inte. [Läs om skyddade namespaces](readme-page-access.md#skyddade-namespaces).
+
+## AI-chatt och wiki-skills
+
+Öppna `/chat` och skriv direkt i frågefältet. Skriv `/`, bläddra med ↑ och ↓
+och välj med Enter. Prova `/recent` för att hitta underlag eller
+`/skills rapport` för att söka bland färdiga skills.
+
+Skapa en återanvändbar instruktion med **Ny skill** i chatten eller
+**Ctrl+Space** i editorn. Första H1-rubriken blir namnet. I
+[guiden för AI-chatten](guide-skills.md) finns exempel på referenser,
+behörigheter, MCP och HTTP. [Syntaxguiden](content/hjalp/syntax.md)
+följer med wikin och innehåller kopierbara exempel för både skills och OKR.
 
 ## Målstyrning med OKR
 

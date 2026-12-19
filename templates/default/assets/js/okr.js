@@ -75,7 +75,10 @@
             root.querySelector(':scope > .okr-summary').outerHTML = result.summary;
             if (result.meter) row.parentElement.querySelector(':scope > .okr-result-name > .okr-meter').outerHTML = result.meter;
             if (check) check.defaultChecked = check.checked;
-            else for (const field of row.querySelectorAll('input')) field.defaultValue = field.value = field.value.trim();
+            else for (const field of row.querySelectorAll('input')) {
+                field.defaultValue = field.value = field.value.trim();
+                field.nextElementSibling.textContent = field.value.replace('.', ',');
+            }
             status.textContent = 'Sparat';
         } catch {
             if (check) check.checked = check.defaultChecked;

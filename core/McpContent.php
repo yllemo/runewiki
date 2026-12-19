@@ -77,6 +77,12 @@ class McpContent
         return $links;
     }
 
+    public function skills(array $identity): WikiSkill
+    {
+        return new WikiSkill(new PageLoader($this->contentDir),
+            fn(string $id) => $this->read($id, $identity)['markdown'] ?? null);
+    }
+
     public function okrs(array $identity, array $filters = [], int $offset = 0, ?int $limit = null): array
     {
         return Okr::report(new PageLoader($this->contentDir), function ($id) use ($identity) {

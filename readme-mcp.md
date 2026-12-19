@@ -149,6 +149,8 @@ nyckeln måste följa med varje anrop. Inga moderna metadataheaders krävs i det
 | `list_pages` | Valfria `namespace`, `offset`, `limit` | Läsbara sid-ID:n och titlar |
 | `search_pages` | `query`; valfria `namespace`, `offset`, `limit` | Tillåtna träffar med textutdrag |
 | `read_page` | `id` | Sid-ID, titel och filtrerad Markdown |
+| `list_skills` | Valfria `namespace`, `offset`, `limit` | Aktiva [wiki-skills](guide-skills.md) |
+| `read_skill` | `id` | Instruktioner och läsbara referenser |
 | `list_taxonomies` | Valfria `namespace`, `offset`, `limit` | Läsbara taxonomiartiklar |
 | `read_taxonomy` | `id`; valfritt `format` | Träd, platt lista eller Markdown |
 | `list_tables` | `id` | Namn, index, kolumner och radantal |
@@ -270,11 +272,21 @@ under nyckeln `''` kan inte kringgås med `require_login: false` i ett namespace
 Skyddet gäller wikiinnehåll. Direktlänkade filer i `images/` är separata
 medieresurser och skyddas inte av artikelns namespace-inställning.
 
-## Taxonomiverktyg
+## Wiki-skills
+
+Använd `list_skills` med `{"namespace":"skills"}` för att hitta aktiva
+skills i en mapp. Hämta sedan instruktioner och tillåtna referenser med
+`read_skill` och `{"id":"skills:veckorapport"}`. Motsvarande HTTP-anrop
+är `GET /api/skills?namespace=skills` och `GET /api/skills?id=skills%3Aveckorapport`.
+Se [guiden för wiki-skills](guide-skills.md) för exempel på artikelns YAML.
+
+## OKR
 
 `list_okrs` sammanställer läsbara mål och nyckelresultat. Använd exempelvis
 `{"period":"2027-Q1","groupBy":"team"}` eller `GET /api/okr?period=2027-Q1&groupBy=team`.
 Se [OKR-guiden](readme-okr.md) för behörigheter, filter och beräkningsregler.
+
+## Taxonomiverktyg
 
 `list_taxonomies` listar läsbara taxonomiartiklar. `read_taxonomy` tar `id`
 och valfritt `format` (`tree`, `list`, `markdown`). Samma personliga nyckel

@@ -682,6 +682,7 @@ mark.search-hit.active { background: #ff9f1c; outline: 2px solid #d87500; }
 
 
 #page { display:block; } #dropzone { display:none; }
+<?php readfile(__DIR__ . '/assets/css/okr.css'); ?>
 </style>
 </head>
 <body>
@@ -778,7 +779,7 @@ mark.search-hit.active { background: #ff9f1c; outline: 2px solid #d87500; }
 <article id="page">
   <div id="frontmatter" class="fm-box"></div>
   <nav id="toc" class="toc-box" hidden></nav>
-  <div id="content"><?= $readerData['html'] ?></div>
+  <div id="content" class="wiki-body"><?= $readerData['html'] ?></div>
 </article>
 
 

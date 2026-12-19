@@ -10,6 +10,7 @@ spl_autoload_register(fn($class) => require_once "core/$class.php");
 $pageId = new PageId("test");
 $isNew = $defaultDraft = true;
 $body = "---\\ntitle: Test\\n---\\n\\n# Test\\n";
+$skillTemplate = "---\\nskill:\\n  enabled: true\\n---\\n\\n# Test\\n## Uppdrag\\n";
 $okrTemplate = "---\\nokr:\\n  owner: Alex\\n---\\n\\n# Test\\n- [0/20] Test\\n";
 $assetUrl = fn($file) => "/".$file;
 include "templates/default/edit.php";
@@ -34,13 +35,17 @@ include "templates/default/edit.php";
         assert(await action.isVisible());
         assert.equal(await action.evaluate(el => getComputedStyle(el).borderTopWidth), '0px');
         const value = () => page.evaluate(() => monaco.editor.getEditors()[0].getValue());
-        async function complete(label) {
+        async function complete(label, query='okr') {
             await page.evaluate(() => monaco.editor.getEditors()[0].focus());
             await page.keyboard.press('Control+Space');
-            await page.keyboard.type('okr');
+            await page.keyboard.type(query);
             await page.locator('.suggest-widget .monaco-list-row').filter({ hasText: label }).first().click();
         }
         await page.evaluate(() => monaco.editor.getEditors()[0].focus());
+        await complete('ny skill','skill');
+        await page.waitForFunction(() => monaco.editor.getEditors()[0].getValue().includes('## Uppdrag'));
+        await page.keyboard.press('Control+z');
+        assert.match(await value(), /title: Test/);
         await complete('nytt mål');
         await page.waitForFunction(() => monaco.editor.getEditors()[0].getValue().includes('owner: Alex'));
         await page.keyboard.press('Control+z');
@@ -48,6 +53,10 @@ include "templates/default/edit.php";
         const existing = '---\ntags: [demo]\n---\n\n# Original\n\nText\n';
         await page.evaluate(text => monaco.editor.getEditors()[0].setValue(text), existing);
         await page.keyboard.press('Control+End');
+        await complete('använd artikeln','skill');
+        assert.equal(await value(), existing.replace('tags:', 'skill:\n  enabled: true\ntags:'));
+        await page.keyboard.press('Control+z');
+        assert.equal(await value(),existing);
         await complete('gör artikeln');
         assert.equal(await value(), existing.replace('tags:', 'okr:\n  owner: Alex\ntags:'));
         const plain = '# Original\n\nText\n';

@@ -23,6 +23,7 @@ $hasSidebar = $pageLayout === 'default' && trim($sidebarHtml ?? '') !== '';
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;500;600;700&display=swap">
     <link rel="stylesheet" href="<?= Helpers::e($assetUrl('css/style.css')) ?>">
+    <link rel="stylesheet" href="<?= Helpers::e($assetUrl('css/okr.css')) ?>">
     <script>(function(h){h.className=h.className.replace(/\bno-js\b/,'js');})(document.documentElement);</script>
 </head>
 <body class="gbg-layout-<?= Helpers::e($pageLayout) ?>">

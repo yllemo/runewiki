@@ -9,6 +9,130 @@ tags: [hjälp, dokumentation]
 En snabb genomgång av allt du kan skriva i en wikisida. Fullständig
 dokumentation finns i `README.md` i projektroten.
 
+## Skapa en AI-skill
+
+Kopiera ett av exemplen till en egen artikel. Ta med båda raderna med
+`---` och placera YAML-blocket överst. Finns det redan ett YAML-block
+kan du lägga till fältet `skill` där eller välja **Lägg till AI-skill**
+i editorn. Tryck **Ctrl+Space** och sök efter **skill** för att hitta mallen.
+
+### Språkgranskning med valfritt underlag
+
+```markdown
+---
+skill: true
+---
+
+# Språkgranskare
+
+Föreslå tre ändringar som gör texten lättare att läsa.
+Visa original och förslag bredvid varandra i en tabell.
+Behåll facktermer, siffror och personnamn.
+```
+
+Spara artikeln och öppna **AI-chatt**. Välj **Språkgranskare** under
+**Färdiga skills**. Lägg sedan till artikeln du vill granska med
+`/add start` eller ersätt `start` med ett annat sid-ID.
+
+### Veckorapport med fasta källor
+
+```markdown
+---
+skill:
+  enabled: true
+  description: Sammanfattar beslut och öppna frågor inför fredagsmötet.
+  include:
+    - "team:veckomote"
+    - "team:planering"
+---
+
+# Veckorapport
+
+Lista veckans beslut och ange vilken sida varje beslut kommer från.
+Avsluta med öppna frågor, ansvarig och nästa steg.
+Skriv ”ej angivet” om en uppgift saknas.
+```
+
+Byt ut sid-ID:n i `include` mot sidor i din wiki. Den första rubriken
+med ett `#` ger skillen dess namn. Endast läsbara referenser följer med.
+Ändra `enabled` till `false` för att ta bort skillen ur listan och behålla artikeln.
+
+### Prova kommandona i chatten
+
+Skriv `/` i frågefältet. Bläddra med ↑ och ↓, välj med Enter eller
+stäng med Esc. Kör en rad i taget i chatten.
+
+```text
+/skills rapport
+/skill Veckorapport
+/context
+Vilka beslut behöver vi följa upp på fredag?
+```
+
+När du väljer en skill ersätter den filerna i kontexten. Kontrollera
+underlaget med `/context` innan du skickar frågan till modellen.
+Använd `/recent` för de senaste sidorna, `/search budget` för att hitta
+mer underlag och `/help` för alla kommandon.
+
+## Mål och nyckelresultat med OKR
+
+Skapa en ny artikel med **Mall – OKR** eller välj **Lägg till OKR**
+på en befintlig sida. Ett mål kan kombinera kryssrutor och mätetal.
+
+```markdown
+---
+okr:
+  team: Produkt
+  period: 2027-Q1
+  owner: Alex
+  status: aktiv
+---
+
+# Gör det enklare att komma igång
+
+- [x] Publicera en snabbguide
+- [12/20] Pilotkunder som klarar starten utan hjälp
+
+## KR: Testa med två kundgrupper
+- [x] Nya kunder
+- [ ] Befintliga kunder
+```
+
+Här räknas de två sista kryssrutorna tillsammans som ett nyckelresultat.
+De tre resultaten ger 100 %, 60 % och 50 %, vilket ger 70 % i snitt.
+Med redigeringsbehörighet kan du ändra värdena direkt på artikelsidan. **Läs- och exportläge** visar de sparade värdena inför utskrift.
+
+### Samla mål på en översiktssida
+
+Kopiera den rad som passar till en egen rad i en artikel.
+
+Visa enbart sammanfattningen, uppdelad per team.
+
+```markdown
+{{okr|view=summary|groupBy=team}}
+```
+
+Visa de fem mål i Produkt som har lägst måluppfyllelse först.
+
+```markdown
+{{okr|team=Produkt|view=compact|sort=progress|order=asc|limit=5}}
+```
+
+Visa nästa fem mål utan att upprepa sammanfattningen.
+
+```markdown
+{{okr|team=Produkt|view=compact|sort=progress|order=asc|limit=5|offset=5|summary=false}}
+```
+
+Visa kvartalets mål med nyckelresultaten utfällda inför en avstämning.
+
+```markdown
+{{okr|period=2027-Q1|details=open|sort=title}}
+```
+
+Sammanfattningen gäller alla läsbara mål som matchar filtren även när
+du begränsar listan med `limit`. Avslutade mål ingår inte.
+
 ## Innehåll för inloggade
 
 Använd `<ifAuth>` och `</ifAuth>` på egna rader för att visa en del av sidan

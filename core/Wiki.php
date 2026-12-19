@@ -330,10 +330,9 @@ class Wiki
         }
 
         if ($objective || ($closed && $editable)) {
-            $heading = strpos($bodyHtml, '</h1>');
             $panel = $objective ? OkrView::summary($objective) : '';
             if ($editable) $panel .= OkrView::actions($closed);
-            $bodyHtml = substr_replace($bodyHtml, $panel, $heading === false ? 0 : $heading + 5, 0);
+            $bodyHtml = OkrView::afterTitle($bodyHtml, $panel);
         }
 
         // Hooks som alltid körs, även vid cache-träff
@@ -480,12 +479,22 @@ class Wiki
             return 'Sidan hittades inte.';
         }
         header('Cache-Control: private, no-store');
+        $authenticated = $this->auth->currentUser() !== null;
+        $controls = $rows = [];
+        $objective = Okr::objective($page['meta'], ltrim($page['body']), $authenticated, false, $controls);
+        $source = $controls ? OkrView::markInputs($page['body'], $controls, $rows, false) : $page['body'];
+        $html = $this->parser->toHtml($source, false, $rows);
+        $metadata = Metadata::visible($page['meta'], Metadata::settings($this->root));
+        if ($objective) {
+            $html = OkrView::afterTitle($html, OkrView::summary($objective));
+            unset($metadata['okr']);
+        }
         return $this->templates->render('reader', [
             'articleUrl' => $id->url(),
             'readerData' => [
-                'metadata' => Metadata::visible($page['meta'], Metadata::settings($this->root)),
-                'raw' => $page['raw'],
-                'html' => $this->parser->toHtml($page['body'], false),
+                'metadata' => $metadata,
+                'raw' => MarkdownVisibility::filter($page['raw'], $authenticated),
+                'html' => $html,
                 'title' => $page['title'],
                 'filename' => str_replace(':', '_', $id->id()),
             ],
@@ -584,9 +593,14 @@ class Wiki
             'team' => '', 'owner' => $this->auth->currentUser() ?? '', 'status' => 'planerad',
         ]], '# ' . $id->title() . "\n\n- [ ] Första nyckelresultatet\n- [0/20] Antal genomförda intervjuer\n\n## KR: Resultat med delsteg\n- [ ] Första delsteget\n- [ ] Andra delsteget\n");
         if (!$existing && $okrTemplate && ($_GET['template'] ?? '') === 'okr') $newBody = $okrTemplate;
+        $skillTemplate = $newBody === '' ? null : FrontMatter::build(['skill' => [
+            'enabled' => true, 'description' => 'Beskriv när skillen ska användas',
+        ]], '# ' . $id->title() . "\n\n## Uppdrag\nSammanfatta underlaget för teamet.\n\n## Svarsformat\nLista beslut, ansvariga och nästa steg. Ange källor.\n");
+        if (!$existing && $skillTemplate && ($_GET['template'] ?? '') === 'skill') $newBody = $skillTemplate;
         $editForm = $this->templates->render('edit', [
+            'skillTemplate' => $skillTemplate,
             'okrTemplate' => $okrTemplate,
-            'defaultDraft' => !$existing && $submittedRaw === null && $newBody !== $okrTemplate,
+            'defaultDraft' => !$existing && $submittedRaw === null && $newBody !== $okrTemplate && $newBody !== $skillTemplate,
             'metadataSettings' => Metadata::settings($this->root),
             'error' => $error,
             'pageId'    => $id,

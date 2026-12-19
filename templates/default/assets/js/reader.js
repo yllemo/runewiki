@@ -1034,6 +1034,8 @@ btns.pdf.addEventListener('click', async () => {
       throw new Error('PDF-biblioteket kunde inte laddas. Kontrollera internetanslutningen.');
     }
     toast('Skapar PDF…');
+    const pdfPage = page.cloneNode(true);
+    pdfPage.querySelectorAll('.okr-card details').forEach(item => item.open = true);
     await html2pdf().set({
       margin: [12, 12, 14, 12],
       filename: exportName() + '.pdf',
@@ -1045,8 +1047,8 @@ btns.pdf.addEventListener('click', async () => {
         logging: false
       },
       jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-      pagebreak: { mode: ['css', 'legacy'], avoid: ['pre', 'table', '.mermaid-wrap', 'img'] }
-    }).from(page).save();
+      pagebreak: { mode: ['css', 'legacy'], avoid: ['pre', 'table', '.mermaid-wrap', 'img', '.okr-summary', '.okr-result', '.okr-card'] }
+    }).from(pdfPage).save();
     toast('PDF sparad: ' + exportName() + '.pdf');
   } catch (err) {
     console.error(err);

@@ -23,6 +23,7 @@ RewriteRule ^ - [L]
 # admin/index.php) och ska INTE routas genom wiki-routern i roten — låt
 # Apache hantera dessa mappar normalt (DirectoryIndex kör respektive
 # index.php). /admin/index.php gate:ar sig själv på inloggning.
+RewriteRule ^api/skills/?$ api/skills.php [L]
 RewriteRule ^api/okr/?$ api/okr.php [L]
 RewriteRule ^mcp/?$ mcp/index.php [L]
 RewriteRule ^mcp/log\.txt$ - [F,L,NC]

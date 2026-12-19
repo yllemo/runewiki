@@ -101,7 +101,7 @@ class McpServer
             }
             $result = match ($rpc) {
                 'server/discover' => $modern ? ['supportedVersions' => self::VERSIONS, 'capabilities' => ['tools' => new stdClass()],
-                    'instructions' => 'Read-only wiki. Use list_pages, search_pages, read_page, list_okrs, list_taxonomies and read_taxonomy. Access is limited to the current key owner.'] : null,
+                    'instructions' => 'Read-only wiki. Use list_pages, search_pages, read_page, list_skills, read_skill, list_okrs, list_taxonomies and read_taxonomy. Access is limited to the current key owner.'] : null,
                 'initialize' => !$modern ? $this->initialize($params) : null,
                 'ping' => [],
                 'tools/list' => $this->listTools($params),
@@ -145,6 +145,8 @@ class McpServer
             'offset' => ['type' => 'integer', 'minimum' => 0, 'maximum' => 100000],
             'limit' => ['type' => 'integer', 'minimum' => 1, 'maximum' => 100]];
         $definitions = [
+            ['list_skills', 'List active wiki skills visible to this key.', $paging, []],
+            ['read_skill', 'Read wiki skill instructions and accessible references.', ['id' => ['type' => 'string', 'minLength' => 1]], ['id']],
             ['list_okrs', 'Aggregate readable objectives and key results excluding closed objectives. Exact filters. Summary covers all matches, progress is a percentage or null for no measurements.',
                 $paging + ['groupBy' => ['type' => 'string', 'enum' => Okr::GROUPS]]
                     + array_fill_keys(array_keys(Okr::FILTERS), ['type' => 'string', 'maxLength' => 256]), []],
@@ -187,7 +189,12 @@ class McpServer
                 throw new InvalidArgumentException('Invalid pagination argument');
             }
         }
-        if ($name === 'list_okrs') {
+        if ($name === 'list_skills') {
+            $data = $this->content->skills($identity)->listing($args->namespace ?? null, $args->offset ?? 0, $args->limit ?? 50);
+        } elseif ($name === 'read_skill') {
+            $data = $this->content->skills($identity)->get($args->id);
+            if (!$data) return ['content' => [['type' => 'text', 'text' => 'Skillen är inte tillgänglig.']], 'isError' => true];
+        } elseif ($name === 'list_okrs') {
             $data = $this->content->okrs($identity, (array)$args, $args->offset ?? 0, $args->limit ?? 50);
         } elseif (in_array($name, ['list_tables', 'read_table'], true)) {
             $data = $name === 'list_tables' ? $this->content->tables($args->id, $identity) : $this->content->table($args->id, $identity, $args->table ?? '1', $args->format ?? 'json');

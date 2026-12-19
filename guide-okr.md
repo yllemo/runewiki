@@ -4,6 +4,16 @@ Med den här guiden kan ett team planera ett kvartal, uppdatera sina mätetal
 varje vecka och följa flera mål på en gemensam sida. Exemplet handlar om
 att hjälpa nya kunder att komma igång.
 
+## Läs eller skriv ut inför en avstämning
+
+Öppna målsidan i **Läs- och exportläge**. Under rubriken ser du måluppfyllelse,
+period, team och ansvarig. Nyckelresultaten visar sparade kryss, utfall och mål.
+Gå tillbaka till artikeln för att uppdatera dem.
+
+Välj **Skriv ut** eller tryck **Ctrl+P** direkt i artikeln. På en översikt
+fälls nyckelresultaten ut i utskriften. Använd `{{okr|view=summary}}` om du
+bara vill skriva ut sammanställningen.
+
 I RuneWiki är ett **Objective** en sida med ett mål som första
 `#`-rubrik. Ett **Key Result** är ett nyckelresultat som visar hur nära
 ni är målet. Skriv ett mål per sida och samla länkar, underlag och

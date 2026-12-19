@@ -164,6 +164,13 @@ När sista filen raderas eller flyttas från en mapp städas tomma överordnade
 mappar automatiskt bort. Detta gäller även borttagning via artikelns editor.
 Nyskapade tomma mappar finns kvar tills de används eller tas bort uttryckligen.
 
+## AI-skills
+
+Välj **Mall – AI-skill** i ett nytt utkast eller **Lägg till AI-skill** i en
+befintlig artikel. Du kan också trycka **Ctrl+Space** och skriva `skill`.
+Ändringen går att ångra med **Ctrl+Z**. Spara artikeln och välj skillen i
+**AI-chatt → Färdiga skills**. Se [guiden för wiki-skills](guide-skills.md).
+
 ## Mål och mätetal
 
 Välj **Mall – OKR** på en ny sida eller **Lägg till OKR** på en befintlig

@@ -59,12 +59,20 @@ foreach (["title: [broken", "sources: !php/object 'O:8:evil'", "tags:\n  - {bad:
     check($failed, 'Invalid or unsafe YAML rejected without rewriting');
 }
 echo "PASS: YAML roundtrip, nested OKF, timestamps, names, tags, visibility and snippets\n";
-check(str_contains(FrontMatter::build(['name' => 'Mitt svenska namn', 'tags' => []], 'Text'), "name: Mitt svenska namn\ntags: []\n"), 'First save uses plain name and empty tag list');
-check(str_contains(FrontMatter::build(['tags' => ['wiki', 'arkitektur']], 'Text'), "tags:\n  - wiki\n  - arkitektur\n"), 'Nonempty tags remain a YAML sequence');
+check(str_contains(FrontMatter::build(['name' => 'Mitt svenska namn', 'tags' => []], 'Text'), "name: Mitt svenska namn\ntags:\n"), 'First save uses plain name and empty tag list');
+check(str_contains(FrontMatter::build(['tags' => ['wiki', 'arkitektur']], 'Text'), "tags:\n- wiki\n- arkitektur\n"), 'Nonempty tags remain a YAML sequence');
 foreach (['true', 'null', '2026', '2026-10-03', 'Namn: exempel', ' leading', 'Svenskt namn'] as $name) {
     [$roundtrip] = FrontMatter::parse(FrontMatter::build(['name' => $name, 'tags' => []], 'Text'), true);
     check($roundtrip['name'] === $name && $roundtrip['tags'] === [], 'Names keep their string type and exact value');
 }
+foreach (["tags: [tag1, tag2]", "tags:\n- tag1\n- tag2", "tags:\n  - tag1\n  - tag2"] as $source) {
+    [$fields] = FrontMatter::parse("---\n".$source."\nskill:\n  include:\n    - start\n---\n# Test", true);
+    check($fields['tags'] === ['tag1','tag2'], 'Inline and block tags read identically');
+    $output = FrontMatter::build($fields,'# Test');
+    check(str_contains($output,"tags:\n- tag1\n- tag2\nskill:\n  include:\n    - start"), 'Only top-level tags dedented');
+    check(FrontMatter::parse($output,true)[0] === $fields, 'Preserve following metadata');
+}
+check(FrontMatter::parse("---\ntags: []\n---\nText",true)[0]['tags']===[], 'Legacy empty list');
 echo "PASS: readable names and tag list formatting\n";
 
 check($stamped['updated'] === '2026-09-27T12:00:00Z', 'Updated records last edit');

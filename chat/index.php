@@ -148,11 +148,11 @@ function chatListSkills(string $skillsDir): array
     $out = [];
     foreach (glob($skillsDir . '/*', GLOB_ONLYDIR) ?: [] as $dir) {
         $slug = basename($dir);
-        $file = $dir . '/SKILL.md';
-        if (!is_file($file)) {
-            continue;
-        }
-        [$meta, $body] = FrontMatter::parse((string) file_get_contents($file));
+        $item = ServerSkill::read(dirname($skillsDir), $slug);
+        if (!$item || !$item['enabled']) continue;
+
+        $meta = $item['meta'];
+        $body = $item['body'];
         $desc = $meta['description'] ?? chatFirstLine($body);
         $out[] = [
             'slug' => $slug,
@@ -174,12 +174,13 @@ function chatGetSkill(string $skillsDir, string $contentDir, string $rawSlug): a
     }
     global $auth;
     $dir       = $skillsDir . '/' . $slug;
-    $skillFile = $dir . '/SKILL.md';
-    if (!is_file($skillFile)) {
+
+    $item = ServerSkill::read(dirname($skillsDir), $slug);
+    if (!$item || !$item['enabled']) {
         return ['error' => 'Skillen hittades inte.'];
     }
 
-    $raw = (string) file_get_contents($skillFile);
+    $raw = $item['raw'];
     [$meta, $body] = FrontMatter::parse($raw);
 
     $files = [['path' => 'SKILL.md', 'content' => $raw]];
@@ -619,13 +620,7 @@ body.footer-collapsed > footer, body.footer-collapsed > .gbg-index-band {
 
         </details>
         <div id="builtinSection">
-          <details class="skill-create">
-            <summary>+ Ny skill</summary>
-            <form id="createSkill" target="_blank">
-              <label>Sid-ID<input required name="page" placeholder="skills:veckorapport" pattern="[a-z0-9_\-]+(:[a-z0-9_\-]+)*" title="Små bokstäver a–z, siffror, bindestreck, understreck och kolon"></label>
-              <button class="btn btn-secondary">Öppna i editorn ↗</button>
-            </form>
-          </details>
+          <?php require $root . '/templates/default/skill-create.php'; ?>
           <details id="readySkills" open>
             <summary>Färdiga skills <span id="skillCount" role="status"></span></summary>
             <div class="skill-filter">
@@ -1872,12 +1867,12 @@ function downloadChatMd(){
 $('downloadBtn').onclick=downloadChatMd;
 
 const input=$('input');
-$('createSkill').onsubmit=e=>{
-  e.preventDefault();
-  const id=e.target.elements.page.value;
-  refreshSkills=true;
-  window.open('/'+id.replaceAll(':','/')+'?do=edit&template=skill','_blank','noopener');
-};
+$('createSkill').addEventListener('skill-created',()=>{
+  $('skillSearch').value='';
+  readySkills.open=true;
+  renderBuiltins();
+});
+$('createSkill').addEventListener('click',e=>{ if(e.target.closest('a')) refreshSkills=true; });
 let refreshSkills=false;
 window.addEventListener('focus',()=>{
   if(refreshSkills){refreshSkills=false; renderBuiltins();}

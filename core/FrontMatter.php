@@ -18,6 +18,7 @@ class FrontMatter
             $meta = Yaml::parse($m[1], Yaml::PARSE_EXCEPTION_ON_INVALID_TYPE | Yaml::PARSE_DATE_AS_STRING, 32, 20) ?? [];
             if (!is_array($meta) || ($meta !== [] && array_is_list($meta))) throw new InvalidArgumentException('Frontmatter måste vara en YAML-mappning med fältnamn.');
             if (array_key_exists('require_login', $meta) && !is_bool($meta['require_login'])) throw new InvalidArgumentException('require_login ska vara true eller false utan citattecken.');
+            if (array_key_exists('tags', $meta) && $meta['tags'] === null) $meta['tags'] = [];
             if (isset($meta['tags']) && is_array($meta['tags'])) {
                 if (!array_is_list($meta['tags']) || array_filter($meta['tags'], static fn ($tag) => !is_scalar($tag))) {
                     throw new InvalidArgumentException('tags ska vara en lista med enkla taggnamn.');
@@ -37,10 +38,10 @@ class FrontMatter
     public static function yaml(array $meta): string
     {
         $yaml = Yaml::dump($meta, 20, 2, Yaml::DUMP_MULTI_LINE_LITERAL_BLOCK | Yaml::DUMP_EXCEPTION_ON_INVALID_TYPE);
-        // PHP represents both an empty YAML mapping and sequence as []. Tags are
-        // explicitly a sequence, so never emit the dumper's default {} for them.
-        if (array_key_exists('tags', $meta) && $meta['tags'] === []) {
-            $yaml = preg_replace('/^tags: \{[ \t]*\}$/m', 'tags: []', $yaml);
+        // Dedent only the top-level tags sequence, preserving YAML quoting and nested fields.
+        if (isset($meta['tags']) && is_array($meta['tags'])) {
+            $yaml = preg_replace_callback('/^tags:(?: \{[ \t]*\})?\n((?:  .*\n)*)/m',
+                static fn ($match) => "tags:\n" . preg_replace('/^  /m', '', $match[1]), $yaml);
         }
         // Keep ordinary names readable, but retain quotes for ambiguous scalars
         // (numbers, booleans, dates, punctuation, whitespace, etc.).

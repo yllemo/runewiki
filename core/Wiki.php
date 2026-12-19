@@ -96,6 +96,7 @@ class Wiki
             'svg'          => $this->handleSvg(),
             'view'         => $this->handleView($intent['id']),
             'table-save'   => $this->handleTableSave($intent['id']),
+            'skill-save'   => $this->handleSkillSave(),
             'okr-save'     => $this->handleOkrSave($intent['id']),
             'table'        => $this->handleTable($intent['id']),
             'taxonomy'     => $this->handleTaxonomy($intent['id']),
@@ -707,6 +708,60 @@ class Wiki
         if ($result !== '') return $this->jsonResponse(['error' => 'Kunde inte spara. Använd artikelredigeraren.'], 422);
         header_remove('Location');
         return $this->jsonResponse(['ok' => true, 'revision' => hash('sha256', $this->pages->load($id)['raw'])]);
+    }
+
+    private function handleSkillSave(): string
+    {
+        if (!Helpers::verifyCsrf(is_string($_POST['csrf_token'] ?? null) ? $_POST['csrf_token'] : null)) {
+            return $this->jsonResponse(['error'=>'Sessionen har gått ut. Ladda om sidan.'], 403);
+        }
+        $field = static fn($key) => is_string($_POST[$key] ?? null) ? trim($_POST[$key]) : '';
+        $action = $field('operation');
+        $create = $action === 'create';
+        $name = $field('name');
+        if ($create && ($name === '' || mb_strlen($name)>120 || preg_match('/[\r\n<>]/', $name) || !PageLoader::headingTitle('# '.$name))) {
+            return $this->jsonResponse(['error'=>'Ange ett namn på en rad, högst 120 tecken.'], 422);
+        }
+        $target = $field('id');
+        if ($create && $target === '') $target = 'ai:' . str_replace([':', '/', '\\'], ' ', $name);
+        $id = new PageId($target);
+        $path = $id->toFilePath($this->root . '/content');
+        if (!in_array($action, ['create','enable','disable'], true) || !$target || (!$create && $id->id() !== $target)
+            || strlen($id->id()) > 240 || str_starts_with(basename($path), '_') || is_link($path) || is_link(dirname($path))
+            || in_array(explode(':',$id->id())[0], ['admin','api','chat','images','mcp','core','config','bin','content','data','plugins','skills','templates'],true)) {
+            return $this->jsonResponse(['error'=>'Ogiltigt eller reserverat sid-ID. Prova ai:veckorapport.'], 422);
+        }
+        if (!$this->canEditNamespace($id->namespace()) || !$this->canReadPage($id)) {
+            return $this->jsonResponse(['error'=>'Du saknar behörighet för den här sidan.'],403);
+        }
+        $lock = fopen($this->root . '/data/skill-save.lock','c');
+        if (!$lock || !flock($lock, LOCK_EX)) return $this->jsonResponse(['error'=>'Kunde inte låsa sidan.'],503);
+        try {
+            if ($create) {
+                if (file_exists($path)) return $this->jsonResponse(['error'=>'Sidan finns redan. Välj ett annat namn eller sid-ID.'],409);
+                $meta = ['skill'=>['enabled'=>true,'description'=>$field('description')]];
+                $body = '# '.$name."\n\n".($field('instructions') ?: 'Sammanfatta underlaget och ange källor.')."\n";
+            } else {
+                $page = $this->pages->load($id);
+                if (!$page || !hash_equals(hash('sha256',$page['raw']),$field('revision'))) {
+                    return $this->jsonResponse(['error'=>'Sidan har ändrats. Ladda om översikten.'],409);
+                }
+                [$meta,$body] = FrontMatter::parse($page['raw'],true);
+                if (($config = WikiSkill::config($meta)) === null) {
+                    return $this->jsonResponse(['error'=>'Artikeln är ingen skill.'],422);
+                }
+                $meta['skill'] = $config;
+                $meta['skill']['enabled'] = $action === 'enable';
+            }
+            $_POST['body'] = FrontMatter::build($meta,$body);
+            if ($this->handleSave($id->id()) !== '') return $this->jsonResponse(['error'=>'Kunde inte spara artikeln. Kontrollera innehållet.'],422);
+            header_remove('Location');
+            return $this->jsonResponse(['id'=>$id->id(),'edit'=>$id->editUrl()]);
+        } catch (InvalidArgumentException $e) {
+            return $this->jsonResponse(['error'=>$e->getMessage()],422);
+        } finally {
+            fclose($lock);
+        }
     }
 
     private function handleOkrSave(string $rawId): string

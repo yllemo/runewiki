@@ -98,8 +98,8 @@ Spara exempelvis `content/team/start.md`:
 ---
 title: Teamets handbok
 tags:
-  - team
-  - onboarding
+- team
+- onboarding
 ---
 
 # Välkommen till teamet
@@ -191,7 +191,7 @@ bilder i `images/` omfattas inte. [Läs om skyddade namespaces](readme-page-acce
 och välj med Enter. Prova `/recent` för att hitta underlag eller
 `/skills rapport` för att söka bland färdiga skills.
 
-Skapa en återanvändbar instruktion med **Ny skill** i chatten eller
+Skapa en återanvändbar instruktion med **Ny skill** i chatten, under **Admin → Skills** eller
 **Ctrl+Space** i editorn. Första H1-rubriken blir namnet. I
 [guiden för AI-chatten](guide-skills.md) finns exempel på referenser,
 behörigheter, MCP och HTTP. [Syntaxguiden](content/hjalp/syntax.md)

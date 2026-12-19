@@ -274,10 +274,10 @@ medieresurser och skyddas inte av artikelns namespace-inställning.
 
 ## Wiki-skills
 
-Använd `list_skills` med `{"namespace":"skills"}` för att hitta aktiva
+Använd `list_skills` med `{"namespace":"ai"}` för att hitta aktiva
 skills i en mapp. Hämta sedan instruktioner och tillåtna referenser med
-`read_skill` och `{"id":"skills:veckorapport"}`. Motsvarande HTTP-anrop
-är `GET /api/skills?namespace=skills` och `GET /api/skills?id=skills%3Aveckorapport`.
+`read_skill` och `{"id":"ai:veckorapport"}`. Motsvarande HTTP-anrop
+är `GET /api/skills?namespace=ai` och `GET /api/skills?id=ai%3Aveckorapport`.
 Se [guiden för wiki-skills](guide-skills.md) för exempel på artikelns YAML.
 
 ## OKR

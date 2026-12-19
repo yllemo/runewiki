@@ -31,3 +31,5 @@ vendor/
 /data/svg-locks/
 /data/git/
 /data/okr-save.lock
+/data/skill-save.lock
+/data/skill-overrides/

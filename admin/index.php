@@ -239,7 +239,7 @@ function removeExistingLogo(string $imgDir, string $type, ?string $keepExtension
 $errors  = [];
 $success = null;
 
-$validTabs = ['konto', 'mcp', 'metadata', 'anvandare', 'auth', 'texter', 'webbplats', 'lagring', 'okr'];
+$validTabs = ['konto', 'mcp', 'metadata', 'anvandare', 'auth', 'texter', 'webbplats', 'lagring', 'okr', 'skills'];
 $requestedTab = $_POST['active_tab'] ?? $_GET['tab'] ?? '';
 $activeTab = in_array($requestedTab, $validTabs, true) ? $requestedTab : 'konto';
 if ($activeTab === 'okr' && isset($_GET['new_okr']) && ($_SERVER['REQUEST_METHOD'] ?? '') === 'GET') {
@@ -258,6 +258,16 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 
     if (!Helpers::verifyCsrf($_POST['csrf_token'] ?? null)) {
         $errors[] = $strings['login_error_csrf'];
+    } elseif ($action === 'server_skill') {
+        $activeTab = 'skills';
+        try {
+            if (!in_array('admin', $auth->groupsFor($currentUser), true)) throw new RuntimeException('Gruppen admin krävs för serverskills.');
+            ServerSkill::save($root,$_POST);
+            header('Location: /admin/?tab=skills', true, 303);
+            exit;
+        } catch (RuntimeException | InvalidArgumentException $e) {
+            $errors[] = $e->getMessage();
+        }
     } elseif ($action === 'git_test' || $action === 'git_sync') {
         $activeTab = 'lagring';
         try {
@@ -619,13 +629,16 @@ ob_start();
 <?php
 $tabLabels = ['filer' => 'Content-filer', 'konto' => 'Mitt lösenord', 'mcp' => 'Min MCP-nyckel', 'metadata' => 'Metadata', 'anvandare' => 'Användare', 'auth' => 'Inloggning', 'texter' => 'Texter', 'webbplats' => 'Webbplats'];
 ?>
-<?php $tabLabels['lagring'] = 'Lagring'; $tabLabels['okr'] = 'OKR'; ?>
+<?php $tabLabels['lagring'] = 'Lagring'; $tabLabels['okr'] = 'OKR'; $tabLabels['skills'] = 'Skills'; ?>
 <div class="gbg-admin-tabs" role="tablist">
     <?php foreach ($tabLabels as $tabKey => $tabLabel): ?>
         <button type="button" class="gbg-admin-tab<?= $tabKey === $activeTab ? ' active' : '' ?>" data-tab="<?= Helpers::e($tabKey) ?>"><?= Helpers::e($tabLabel) ?></button>
     <?php endforeach; ?>
 </div>
 
+<div class="gbg-admin-panel" data-panel="skills" <?= $activeTab === 'skills' ? '' : 'hidden' ?>>
+    <?php if ($activeTab === 'skills') require __DIR__.'/skills.php'; ?>
+</div>
 <div class="gbg-admin-panel" data-panel="okr" <?= $activeTab === 'okr' ? '' : 'hidden' ?>>
 <?php if ($activeTab === 'okr'):
     $okrFilters = [];
@@ -1207,7 +1220,11 @@ $tabLabels = ['filer' => 'Content-filer', 'konto' => 'Mitt lösenord', 'mcp' => 
         panels.forEach(function (p) { p.hidden = p.dataset.panel !== name; });
     }
     tabs.forEach(function (t) { t.addEventListener('click', function () {
-        if (t.dataset.tab === 'okr' && !document.querySelector('.okr-filters')) {
+        if (t.dataset.tab === 'skills' && !document.getElementById('skillAdmin')) {
+            window.location.assign('/admin/?tab=skills');
+            return;
+        }
+        if (t.dataset.tab === 'okr' && !document.querySelector('[data-panel="okr"] .okr-filters')) {
             window.location.assign('/admin/?tab=okr');
             return;
         }

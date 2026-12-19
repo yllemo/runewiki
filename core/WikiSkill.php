@@ -4,13 +4,20 @@ final class WikiSkill
 {
     public function __construct(private PageLoader $pages, private Closure $read) {}
 
+    public static function config(array $meta): ?array
+    {
+        $config = $meta['skill'] ?? null;
+        if (is_bool($config)) return ['enabled'=>$config];
+        return is_array($config) ? $config : null;
+    }
+
     private function describe(string $id): ?array
     {
         $raw = ($this->read)($id);
         if ($raw === null) return null;
         [$meta, $body] = FrontMatter::parse($raw);
-        $config = $meta['skill'] ?? false;
-        if ($config === true) $config = [];
+        $config = self::config($meta);
+
         if (!is_array($config) || ($config['enabled'] ?? true) !== true) return null;
         $name = PageLoader::headingTitle($body);
         if (!$name) return null;

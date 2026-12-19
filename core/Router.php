@@ -30,6 +30,9 @@ class Router
 
         $do = $queryParams['do'] ?? 'view';
         $path = trim($path, '/');
+        if ($do === 'skill-save' && $method === 'POST') {
+            return ['action'=>'skill-save', 'id'=>null, 'namespace'=>'', 'query'=>''];
+        }
         if ($do === 'svg') return ['action' => 'svg', 'id' => null, 'namespace' => '', 'query' => ''];
 
         if ($path === 'images' || str_starts_with($path, 'images/')) {

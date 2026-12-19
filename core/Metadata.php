@@ -11,7 +11,7 @@ class Metadata
             'require_login' => ['label' => 'Kräv inloggning för sidan (alla läsvägar)', 'snippet' => 'require_login: ${1|true,false|}'],
             'page_layout' => ['label' => 'Sidlayout: standard, bred utan sidomeny eller endast innehåll', 'snippet' => 'page_layout: ${1|default,wide,fullscreen|}'],
             'redirect' => ['label' => 'Omdirigering (redirect-plugin)', 'snippet' => 'redirect: ${1:https://example.com}'],
-            'tags' => ['label' => 'Taggar', 'snippet' => "tags:\n  - \${1:example}"],
+            'tags' => ['label' => 'Taggar', 'snippet' => "tags:\n- \${1:tag1}\n- \${2:tag2}"],
             'type' => ['label' => 'OKF: begreppstyp', 'snippet' => 'type: ${1|Reference,Playbook,API Endpoint,Metric,Attested Computation|}'],
             'description' => ['label' => 'Beskrivning', 'snippet' => 'description: ${1:Kort sammanfattning}'],
             'resource' => ['label' => 'OKF: resurs', 'snippet' => 'resource: ${1:https://example.com}'],
@@ -69,7 +69,7 @@ class Metadata
         foreach (['type' => 'Reference', 'title' => 'Titel', 'tags' => 'example', 'description' => 'Kort sammanfattning'] as $key => $default) {
             if (!in_array($key, $settings['editor_fields'], true)) continue;
             $value = '${' . $i++ . ':' . $default . '}';
-            $lines[] = $key === 'tags' ? "tags:\n  - " . $value : $key . ': ' . $value;
+            $lines[] = $key === 'tags' ? "tags:\n- " . $value : $key . ': ' . $value;
         }
         return implode("\n", $lines) . "\n---\n\n\${0}";
     }

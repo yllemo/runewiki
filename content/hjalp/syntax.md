@@ -1,7 +1,9 @@
 ---
 title: Syntax-guide
 description: Genomgång av wikins Markdown- och wikisyntax
-tags: [hjälp, dokumentation]
+tags:
+- hjälp
+- dokumentation
 ---
 
 # Syntax-guide
@@ -238,8 +240,18 @@ när uppladdningen är klar. Vanlig text klistras in som vanligt.
 
 ## Taggar
 
-Sätt `tags: [en, två]` i frontmatten så blir de klickbara badges som söker
-fram alla sidor med samma tagg (`tag:nyckelord`).
+Skriv en tagg per rad i artikelns YAML-block.
+
+```yaml
+tags:
+- tag1
+- tag2
+```
+
+Du kan också skriva `tags: [tag1, tag2]`. Båda formaten ger samma klickbara
+taggar. Klicka på en tagg eller sök på `tag:tag1` för att hitta andra
+artiklar med samma tagg. Vid sparning skrivs taggarna på separata rader.
+Lämna `tags:` tomt om artikeln saknar taggar.
 
 ## Standard-Markdown
 

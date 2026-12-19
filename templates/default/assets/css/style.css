@@ -1500,10 +1500,25 @@ th { background: var(--bg-subtle); }
 .chat-app .composer .row { background: var(--bg-card); border: 1px solid var(--border-color); padding: .45rem; border-radius: .9rem; }
 .chat-app .composer .row:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px color-mix(in srgb,var(--accent) 13%,transparent); }
 .chat-app .composer textarea { border: none; outline: none; background: transparent; }
+#skillAdmin .skill-create { max-width: 36rem; }
+#skillAdmin summary { cursor: pointer; font-weight: 600; }
+#skillAdmin article:not([hidden]), .skill-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; padding: 1rem 0; border-bottom: 1px solid var(--border-color); }
+#skillAdmin .skill-info { flex: 1 1 17rem; min-width: 0; overflow-wrap: anywhere; font-size: .9rem; }
+.skill-info strong { font-size: 1rem; }
+.skill-info small { display: block; color: var(--text-secondary); margin: .25rem 0; }
+.skill-status { display: inline-block; font-size: .78rem; padding: .1rem .5rem; border-radius: 1rem; background: var(--bg-subtle); margin-left: .3rem; }
+[data-state="on"] .skill-status { background: #d7f4e9; color: #155745; }
+.skill-tools input { flex: 1 1 14rem; min-width: 0; }
+.skill-tools :is(input,select), #server-editor textarea { color: var(--text-color); background: var(--bg-card); border: 1px solid var(--border-color); border-radius: .5rem; padding: .6rem; }
+#server-editor { flex-basis: 100%; }
+#server-editor textarea { display: block; width: 100%; box-sizing: border-box; margin: .5rem 0; }
 .chat-import, .skill-create { margin-bottom: 1rem; color: var(--link-color); font-size: .9rem; }
 .chat-app summary { cursor: pointer; font-weight: 600; }
 .skill-create form, .skill-create input, .chat-import .dropzone { margin-top: .5rem; }
-.skill-create input { display: block; width: 100%; box-sizing: border-box; padding: .6rem; margin-bottom: .6rem; color: var(--text-color); background: var(--bg-card); border: 1px solid var(--border-color); border-radius: .4rem; }
+.skill-create form { display: grid; gap: .5rem; color: var(--text-color); }
+.skill-create small { color: var(--text-secondary); }
+.skill-create button { justify-self: start; }
+.skill-create textarea, .skill-create input { display: block; font: inherit; resize: vertical; width: 100%; box-sizing: border-box; padding: .6rem; margin-bottom: .6rem; color: var(--text-color); background: var(--bg-card); border: 1px solid var(--border-color); border-radius: .4rem; }
 .chat-toolbar-title { font-weight: 700; font-size: 0.95rem; color: var(--text-color); }
 
 .icon-btn {

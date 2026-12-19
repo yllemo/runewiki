@@ -795,7 +795,7 @@ function parseSimpleYaml(src) {
   for (const raw of lines) {
     if (!raw.trim() || raw.trim().startsWith('#')) continue;
 
-    const listItem = raw.match(/^\s+-\s+(.*)$/);
+    const listItem = raw.match(/^\s*-\s+(.*)$/);
     if (listItem && current && Array.isArray(current[1])) {
       current[1].push(unquote(listItem[1]));
       continue;

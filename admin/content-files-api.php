@@ -1,5 +1,5 @@
 <?php
-if (!isset($auth, $currentUser, $root) || !$auth->currentUser()) { http_response_code(404); exit; }
+if (empty($isAdmin) || !isset($auth, $currentUser, $root) || !$auth->currentUser()) { http_response_code(404); exit; }
 // Included only after admin/index.php has verified the signed-in account.
 header('Content-Type: application/json; charset=utf-8');
 try {

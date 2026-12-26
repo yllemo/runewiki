@@ -84,7 +84,7 @@ $crumbParts = ($showEditLink && $currentTarget !== '') ? explode(':', $currentTa
                 <span class="gbg-ai-chat-label"><?= Helpers::e($strings['chat_link']) ?></span>
             </a>
 
-            <!-- Sök -->
+            <?php if ($searchEnabled ?? true): ?>
             <div class="gbg-dropdown" data-dropdown="search">
                 <button type="button" class="gbg-tool-btn" aria-haspopup="true" aria-expanded="false" title="<?= Helpers::e($strings['nav_search']) ?>">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -102,6 +102,7 @@ $crumbParts = ($showEditLink && $currentTarget !== '') ? explode(':', $currentTa
                 </div>
             </div>
 
+            <?php endif; ?>
             <?php if ($currentUser): ?>
                 <span class="gbg-user-badge" title="<?= Helpers::e(Helpers::interpolate($strings['logged_in_as'], ['user' => $currentUser])) ?>">
                     <svg class="gbg-user-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.58-7 8-7s8 3 8 7"/></svg>
@@ -127,10 +128,12 @@ $crumbParts = ($showEditLink && $currentTarget !== '') ? explode(':', $currentTa
                             <?= Helpers::e($strings['edit_link']) ?>
                         </a>
                     <?php endif; ?>
+                    <?php if ($searchEnabled ?? true): ?>
                     <a class="gbg-dropdown-item" href="/?do=search">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                         <?= Helpers::e($strings['nav_search']) ?>
                     </a>
+                    <?php endif; ?>
                     <a class="gbg-dropdown-item" href="/images">
                         <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>
                         <?= Helpers::e($strings['nav_media']) ?>
@@ -149,7 +152,7 @@ $crumbParts = ($showEditLink && $currentTarget !== '') ? explode(':', $currentTa
                         <?php if ($currentUser): ?>
                             <a class="gbg-dropdown-item" href="/admin/">
                                 <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-                                Adminpanel
+                                <?= !empty($isAdmin) ? 'Adminpanel' : 'Mitt konto' ?>
                             </a>
                             <form class="gbg-dropdown-form" method="post" action="/?do=logout">
                                 <input type="hidden" name="csrf_token" value="<?= Helpers::e(Helpers::csrfToken()) ?>">

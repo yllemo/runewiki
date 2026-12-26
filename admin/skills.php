@@ -1,5 +1,5 @@
 <?php
-if (!isset($currentUser,$root,$namespaces)) { http_response_code(404); exit; }
+if (empty($isAdmin) || !isset($currentUser,$root,$namespaces)) { http_response_code(404); exit; }
 $rules = Helpers::loadConfig($root.'/config/acl.php')['groups'] ?? [];
 $skillAcl = new Acl($rules);
 $groups = $auth->groupsFor($currentUser);

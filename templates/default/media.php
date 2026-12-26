@@ -56,10 +56,10 @@ foreach ($groupedFiles as $groupItems) {
     <p>Filen sparas i <?= $isGlobalView ? 'rotmappen' : Helpers::e($namespace) ?>.</p>
     <form class="gbg-form gbg-media-upload-form" method="post" action="<?= Helpers::e($uploadTarget) ?>?do=upload" enctype="multipart/form-data">
         <input type="hidden" name="csrf_token" value="<?= Helpers::e(Helpers::csrfToken()) ?>">
-        <input aria-label="Välj bild att ladda upp" aria-describedby="media-upload-formats" type="file" name="upload" accept="image/png,image/jpeg,image/gif,image/svg+xml,image/webp" required>
+        <input aria-label="Välj bild att ladda upp" aria-describedby="media-upload-formats" type="file" name="upload" accept="<?= Helpers::e(!empty($formats) ? '.' . implode(',.', $formats) : 'image/*') ?>" required>
         <button type="submit" class="gbg-btn gbg-btn-primary">Ladda upp<?= $isGlobalView ? ' (till roten)' : '' ?></button>
     </form>
-    <p id="media-upload-formats" class="gbg-hint">PNG, JPG, GIF, SVG eller WEBP.</p>
+    <p id="media-upload-formats" class="gbg-hint"><?= Helpers::e(strtoupper(implode(', ', $formats ?? []))) ?></p>
     </section>
     <?php else: ?>
         <p class="gbg-admin-lead">

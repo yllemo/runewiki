@@ -22,6 +22,8 @@
 
 ## Installera och administrera
 
+- [Mitt konto och adminpanelen](HANDBOOK.md#mitt-konto-och-adminpanelen) — behörigheter, menygrupper och inställningar.
+
 - [Sätt upp Git-synk](readme-git-sync.md) — GitHub, GitLab, första körningen och schemaläggning.
 - [Git i drift](readme-git.md) — filurval, återställning och konflikter.
 

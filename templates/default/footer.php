@@ -77,7 +77,9 @@ function gbgIndexGroup(array $pages, int $limit, string $showMoreTpl): string
         <div class="gbg-footer-links">
             <h2><?= Helpers::e($strings['footer_tools_heading']) ?></h2>
             <ul>
-                <li><a href="/?do=search"><?= Helpers::e($strings['nav_search']) ?></a></li>
+                <?php if ($searchEnabled ?? true): ?>
+                    <li><a href="/?do=search"><?= Helpers::e($strings['nav_search']) ?></a></li>
+                <?php endif; ?>
                 <li><a href="/images"><?= Helpers::e($strings['nav_media']) ?></a></li>
                 <li><a href="/start"><?= Helpers::e($strings['nav_start']) ?></a></li>
             </ul>

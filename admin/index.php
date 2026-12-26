@@ -20,9 +20,8 @@
  *                        auth_enabled, inloggningens livslängd, export av
  *                        /content — skriver config/config.php
  *
- * Bara synlig om man är inloggad (Auth::currentUser()) — OAVSETT
- * 'auth_enabled' i config.php, så en administratör kan slå på den
- * inställningen härifrån första gången utan att redan ha den påslagen.
+ * Endast gruppen admin har full åtkomst. Övriga inloggade får hantera
+ * sitt lösenord och sin MCP-nyckel, även när wikin är öppen för redigering.
  */
 
 $root = dirname(__DIR__);
@@ -35,6 +34,7 @@ spl_autoload_register(function (string $class) use ($root) {
 });
 
 $config    = require $root . '/config/config.php';
+if (isset($config['timezone'])) date_default_timezone_set($config['timezone']);
 $siteName  = $config['site_name'] ?? 'RuneWiki';
 $lang      = $config['language'] ?? 'sv';
 $theme     = $config['theme'] ?? 'default';
@@ -59,7 +59,23 @@ if (!$auth->userExists($currentUser)) {
 header('Cache-Control: no-store');
 $mcpKeys = new McpKeys($root . '/data/users/mcp', $auth);
 $newMcpKey = null;
-$canConfigureGit = in_array('admin', $auth->groupsFor($currentUser), true);
+$isAdmin = in_array('admin', $auth->groupsFor($currentUser), true);
+$accountTabs = ['konto' => 'Lösenord', 'mcp' => 'MCP-nyckel'];
+// Kontrollera före alla specialvägar, inklusive export via GET och fil-API:er.
+// En angiven flik ger aldrig i sig behörighet att utföra en åtgärd.
+if (!$isAdmin) {
+    $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
+    $personalActions = ['change_password', 'create_mcp_key', 'revoke_mcp_key'];
+    if (isset($_GET['do']) || isset($_GET['new_okr'])
+        || !in_array($_GET['tab'] ?? 'konto', array_keys($accountTabs), true)
+        || !in_array($_POST['active_tab'] ?? 'konto', array_keys($accountTabs), true)
+        || !in_array($method, ['GET', 'HEAD', 'POST'], true)
+        || ($method === 'POST' && !in_array($_POST['action'] ?? '', $personalActions, true))) {
+        http_response_code(403);
+        header('Content-Type: text/plain; charset=utf-8');
+        exit('Gruppen admin krävs för den här åtgärden.');
+    }
+}
 // A manual sync takes the exclusive files lock itself. Editing APIs still need the shared lock.
 if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST'
     && (isset($_GET['do']) || !in_array($_POST['action'] ?? '', ['git_test', 'git_sync'], true))) {
@@ -239,9 +255,20 @@ function removeExistingLogo(string $imgDir, string $type, ?string $keepExtension
 $errors  = [];
 $success = null;
 
-$validTabs = ['konto', 'mcp', 'metadata', 'anvandare', 'auth', 'texter', 'webbplats', 'lagring', 'okr', 'skills'];
+$adminMenu = ['Mitt konto' => $accountTabs];
+if ($isAdmin) {
+    $adminSettings = new AdminSettings($root);
+    $adminMenu += [
+        'Innehåll' => ['filer' => 'Content-filer', 'metadata' => 'Metadata', 'bilder' => 'Bilder'],
+        'Verktyg' => ['skills' => 'Skills', 'okr' => 'OKR'],
+        'Åtkomst' => ['anvandare' => 'Användare', 'auth' => 'Inloggning'],
+        'Inställningar' => ['grund' => 'Allmänt', 'webbplats' => 'Webbplats', 'lagring' => 'Lagring'],
+        'Anpassning' => ['tema' => 'Tema', 'plugins' => 'Plugins', 'texter' => 'Texter'],
+    ];
+}
+$tabLabels = array_merge(...array_values($adminMenu));
 $requestedTab = $_POST['active_tab'] ?? $_GET['tab'] ?? '';
-$activeTab = in_array($requestedTab, $validTabs, true) ? $requestedTab : 'konto';
+$activeTab = is_string($requestedTab) && isset($tabLabels[$requestedTab]) ? $requestedTab : 'konto';
 if ($activeTab === 'okr' && isset($_GET['new_okr']) && ($_SERVER['REQUEST_METHOD'] ?? '') === 'GET') {
     $newId = is_string($_GET['new_okr']) ? trim($_GET['new_okr']) : '';
     $target = new PageId($newId);
@@ -258,6 +285,15 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 
     if (!Helpers::verifyCsrf($_POST['csrf_token'] ?? null)) {
         $errors[] = $strings['login_error_csrf'];
+    } elseif ($action === 'save_admin_settings') {
+        try {
+            if (!$isAdmin) throw new RuntimeException('Gruppen admin krävs för serverinställningar.');
+            $adminSettings->save($activeTab, $_POST);
+            header('Location: /admin/?tab=' . $activeTab . '&saved=1', true, 303);
+            exit;
+        } catch (RuntimeException | InvalidArgumentException $e) {
+            $errors[] = $e->getMessage();
+        }
     } elseif ($action === 'server_skill') {
         $activeTab = 'skills';
         try {
@@ -271,7 +307,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     } elseif ($action === 'git_test' || $action === 'git_sync') {
         $activeTab = 'lagring';
         try {
-            if (!$canConfigureGit) throw new RuntimeException('Gruppen admin krävs för Git.');
+            if (!$isAdmin) throw new RuntimeException('Gruppen admin krävs för Git.');
             if (isset($_GET['do'])) throw new RuntimeException('Öppna Admin → Lagring.');
             $storage = new GitStorage($root);
             $success = $action === 'git_test' ? $storage->testConnection() : $storage->run(manual: true);
@@ -280,7 +316,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
         }
     } elseif ($action === 'save_storage') {
         try {
-            if (!$canConfigureGit || !$auth->verifyPassword($currentUser, (string) ($_POST['storage_password'] ?? ''))) {
+            if (!$isAdmin || !$auth->verifyPassword($currentUser, (string) ($_POST['storage_password'] ?? ''))) {
                 throw new RuntimeException('Gruppen admin och ditt lokala wikilösenord krävs.');
             }
             $enabled = ($_POST['storage'] ?? '') === 'git';
@@ -590,20 +626,16 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     }
 }
 
-$users = $auth->listUsernames();
-sort($users);
-
-// Tillgängliga grupper (fliken "Användare") — definieras i config/acl.php,
-// tillämpas i core/Acl.php/Wiki::canEditNamespace()/canReadNamespace().
-$aclGroups = array_keys(Helpers::loadConfig($root . '/config/acl.php')['groups'] ?? []);
-
-$rawStrings = Helpers::loadConfig($root . '/config/strings.php', Helpers::defaultStrings());
-$defaultStrings = Helpers::defaultStrings();
-$groups = stringGroups();
-$grouped = array_merge(...array_values($groups));
-$groups['Övrigt'] = array_values(array_diff(array_keys($defaultStrings), $grouped));
-if (empty($groups['Övrigt'])) {
-    unset($groups['Övrigt']);
+if ($isAdmin) {
+    $users = $auth->listUsernames();
+    sort($users);
+    $aclGroups = array_keys(Helpers::loadConfig($root . '/config/acl.php')['groups'] ?? []);
+    $defaultStrings = Helpers::defaultStrings();
+    $rawStrings = Helpers::loadConfig($root . '/config/strings.php', $defaultStrings);
+    $groups = stringGroups();
+    $grouped = array_merge(...array_values($groups));
+    $other = array_diff(array_keys($defaultStrings), $grouped);
+    if ($other) $groups['Övrigt'] = array_values($other);
 }
 
 $namespaces = new NamespaceResolver(Helpers::loadConfig($root . '/config/namespaces.php'));
@@ -616,8 +648,27 @@ $footerLogoPath     = $config['footer_logo'] ?? 'img/logo.svg';
 
 ob_start();
 ?>
-<h1>Adminpanel</h1>
-<p class="gbg-admin-lead">Inloggad som <strong><?= Helpers::e($currentUser) ?></strong>.</p>
+<nav class="gbg-admin-nav" aria-label="<?= $isAdmin ? 'Adminmeny' : 'Kontomeny' ?>">
+    <h1><?= $isAdmin ? 'Adminpanel' : 'Mitt konto' ?></h1>
+    <button type="button" class="gbg-admin-toggle" aria-expanded="false" aria-controls="admin-menu">
+        <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 5h16M2 10h16M2 15h16"/></svg>
+        <span class="gbg-sr-only"><?= $isAdmin ? 'Adminmeny' : 'Kontomeny' ?></span>
+        <span class="gbg-admin-section"></span>
+        <strong><?= Helpers::e($tabLabels[$activeTab]) ?></strong>
+    </button>
+    <span class="gbg-admin-user"><?= Helpers::e($currentUser) ?></span>
+    <div class="gbg-admin-tabs" id="admin-menu">
+        <?php foreach ($adminMenu as $section => $items): ?>
+            <div class="gbg-admin-group">
+                <h2><?= Helpers::e($section) ?></h2>
+                <?php foreach ($items as $tabKey => $tabLabel): ?>
+                    <button type="button" class="gbg-admin-tab" data-tab="<?= Helpers::e($tabKey) ?>"
+                            <?= $tabKey === $activeTab ? 'aria-current="true"' : '' ?>><?= Helpers::e($tabLabel) ?></button>
+                <?php endforeach; ?>
+            </div>
+        <?php endforeach; ?>
+    </div>
+</nav>
 
 <?php foreach ($errors as $e): ?>
     <p class="gbg-login-error"><?= Helpers::e($e) ?></p>
@@ -626,15 +677,8 @@ ob_start();
     <p class="gbg-admin-success"><?= Helpers::e($success) ?></p>
 <?php endif; ?>
 
-<?php
-$tabLabels = ['filer' => 'Content-filer', 'konto' => 'Mitt lösenord', 'mcp' => 'Min MCP-nyckel', 'metadata' => 'Metadata', 'anvandare' => 'Användare', 'auth' => 'Inloggning', 'texter' => 'Texter', 'webbplats' => 'Webbplats'];
-?>
-<?php $tabLabels['lagring'] = 'Lagring'; $tabLabels['okr'] = 'OKR'; $tabLabels['skills'] = 'Skills'; ?>
-<div class="gbg-admin-tabs" role="tablist">
-    <?php foreach ($tabLabels as $tabKey => $tabLabel): ?>
-        <button type="button" class="gbg-admin-tab<?= $tabKey === $activeTab ? ' active' : '' ?>" data-tab="<?= Helpers::e($tabKey) ?>"><?= Helpers::e($tabLabel) ?></button>
-    <?php endforeach; ?>
-</div>
+<?php if ($isAdmin): ?>
+<?php require __DIR__ . '/settings.php'; ?>
 
 <div class="gbg-admin-panel" data-panel="skills" <?= $activeTab === 'skills' ? '' : 'hidden' ?>>
     <?php if ($activeTab === 'skills') require __DIR__.'/skills.php'; ?>
@@ -699,9 +743,7 @@ $tabLabels = ['filer' => 'Content-filer', 'konto' => 'Mitt lösenord', 'mcp' => 
 
 <div class="gbg-admin-panel" data-panel="lagring" <?= $activeTab === 'lagring' ? '' : 'hidden' ?>>
     <h2>Lagring av Markdown och media</h2>
-    <?php if (!$canConfigureGit): ?>
-        <p>Du behöver tillhöra gruppen admin för att konfigurera Git.</p>
-    <?php else:
+    <?php
         $storage = new GitStorage($root);
         $gitSettings = $storage->read();
         $gitStatus = $storage->status();
@@ -758,10 +800,9 @@ $tabLabels = ['filer' => 'Content-filer', 'konto' => 'Mitt lösenord', 'mcp' => 
         <label>Ditt lokala wikilösenord <input type="password" name="storage_password" autocomplete="current-password" required></label>
         <button class="gbg-btn gbg-btn-primary" type="submit">Spara lagring</button>
     </form>
-    <?php endif; ?>
 </div>
 
-<div class="gbg-admin-panel" data-panel="filer" hidden>
+<div class="gbg-admin-panel" data-panel="filer" <?= $activeTab === 'filer' ? '' : 'hidden' ?>>
     <h2>Content-filer</h2>
     <div id="content-files" data-csrf="<?= Helpers::e(Helpers::csrfToken()) ?>">
         <div class="content-files-toolbar">
@@ -795,6 +836,7 @@ $tabLabels = ['filer' => 'Content-filer', 'konto' => 'Mitt lösenord', 'mcp' => 
     <script src="<?= Helpers::e($assetUrl('js/content-files.js')) ?>"></script>
 </div>
 
+<?php endif; ?>
 <div class="gbg-admin-panel" data-panel="konto" <?= $activeTab === 'konto' ? '' : 'hidden' ?>>
     <h2>Mitt lösenord</h2>
     <?php if ($auth->hasPlaintextPassword($currentUser)): ?>
@@ -820,6 +862,7 @@ $tabLabels = ['filer' => 'Content-filer', 'konto' => 'Mitt lösenord', 'mcp' => 
     </form>
 </div>
 
+<?php if ($isAdmin): ?>
 <div class="gbg-admin-panel" data-panel="auth" <?= $activeTab === 'auth' ? '' : 'hidden' ?>>
     <h2>Skyddade namespaces</h2>
     <form method="post" class="gbg-form">
@@ -896,7 +939,9 @@ $tabLabels = ['filer' => 'Content-filer', 'konto' => 'Mitt lösenord', 'mcp' => 
     </form>
 </div>
 
+<?php endif; ?>
 <div class="gbg-admin-panel" data-panel="mcp" <?= $activeTab === 'mcp' ? '' : 'hidden' ?>>
+    <?php if ($isAdmin): ?>
     <h2>MCP-inställningar</h2>
     <form method="post" class="gbg-admin-form">
         <input type="hidden" name="csrf_token" value="<?= Helpers::e(Helpers::csrfToken()) ?>">
@@ -906,6 +951,7 @@ $tabLabels = ['filer' => 'Content-filer', 'konto' => 'Mitt lösenord', 'mcp' => 
         <p>Av som standard. Skriver tid, metod, verktyg, HTTP-status och om en autentiseringsheader kom fram i <code>/mcp/log.txt</code>. Nycklar, argument och sidinnehåll loggas inte. Läs filen på servern; direkt webbläsaråtkomst är blockerad.</p>
         <button type="submit" class="gbg-btn gbg-btn-primary">Spara MCP-inställningar</button>
     </form>
+    <?php endif; ?>
     <h2>Min MCP-nyckel</h2>
     <p>Anslut en MCP-klient till <code>/mcp/</code> på wikins HTTPS-adress med <code>Authorization: Bearer DIN_NYCKEL</code>.</p>
     <p>Nyckeln ger läsåtkomst enligt dina aktuella namespace-behörigheter. Du hanterar bara din egen nyckel här. Lösenordsbyte gör nyckeln ogiltig.</p>
@@ -933,6 +979,7 @@ $tabLabels = ['filer' => 'Content-filer', 'konto' => 'Mitt lösenord', 'mcp' => 
     </form>
 </div>
 
+<?php if ($isAdmin): ?>
 <div class="gbg-admin-panel" data-panel="anvandare" <?= $activeTab === 'anvandare' ? '' : 'hidden' ?>>
     <?php if (empty($users)): ?>
         <p class="gbg-admin-lead">Inga användare ännu.</p>
@@ -1212,11 +1259,41 @@ $tabLabels = ['filer' => 'Content-filer', 'konto' => 'Mitt lösenord', 'mcp' => 
         finally {busy=false; submit.disabled=false; input.disabled=false; pause.hidden=true; submit.textContent=job?'Fortsätt import':'Importera .zip';}
     });
 })();
+</script>
+<?php endif; ?>
+<script>
 (function () {
     var tabs = document.querySelectorAll('.gbg-admin-tab');
     var panels = document.querySelectorAll('.gbg-admin-panel');
+    var toggle = document.querySelector('.gbg-admin-toggle');
+    var nav = toggle.closest('nav');
+    function closeMenu() {
+        toggle.setAttribute('aria-expanded', 'false');
+    }
+    toggle.addEventListener('click', function () {
+        toggle.setAttribute('aria-expanded', toggle.getAttribute('aria-expanded') !== 'true');
+    });
+    nav.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && toggle.getAttribute('aria-expanded') === 'true') {
+            closeMenu();
+            toggle.focus();
+        }
+    });
+    function closeOutside(event) {
+        if (!nav.contains(event.target)) closeMenu();
+    }
+    document.addEventListener('click', closeOutside);
+    document.addEventListener('focusin', closeOutside);
     function activate(name) {
-        tabs.forEach(function (t) { t.classList.toggle('active', t.dataset.tab === name); });
+        tabs.forEach(function (t) {
+            if (t.dataset.tab === name) {
+                t.setAttribute('aria-current', 'true');
+                toggle.querySelector('.gbg-admin-section').textContent = t.closest('.gbg-admin-group').querySelector('h2').textContent;
+                toggle.querySelector('strong').textContent = t.textContent;
+            } else {
+                t.removeAttribute('aria-current');
+            }
+        });
         panels.forEach(function (p) { p.hidden = p.dataset.panel !== name; });
     }
     tabs.forEach(function (t) { t.addEventListener('click', function () {
@@ -1229,6 +1306,10 @@ $tabLabels = ['filer' => 'Content-filer', 'konto' => 'Mitt lösenord', 'mcp' => 
             return;
         }
         activate(t.dataset.tab);
+        if (toggle.getAttribute('aria-expanded') === 'true') {
+            closeMenu();
+            toggle.focus();
+        }
     }); });
     activate(<?= json_encode($activeTab) ?>);
     var git = document.getElementById('git-actions');
@@ -1245,17 +1326,19 @@ $bodyHtml = ob_get_clean();
 
 echo $templates->render('layout', [
     'siteName'    => $siteName,
+    'searchEnabled' => $config['search_enabled'] ?? true,
     'lang'        => $lang,
     'menu'        => $menu,
     'strings'     => $strings,
     'assetUrl'    => $assetUrl,
     'currentId'   => '',
     'view'        => 'admin',
-    'page'        => ['title' => 'Adminpanel'],
+    'page'        => ['title' => $isAdmin ? 'Adminpanel' : 'Mitt konto'],
     'pageId'      => new PageId('start'),
     'pageTree'    => Helpers::buildPageTree(new PageLoader($root . '/content')),
     'authEnabled' => $auth->isEnabled(),
     'currentUser' => $currentUser,
+    'isAdmin'     => $isAdmin,
     'headerLogo'     => $headerLogoPath,
     'headerLogoDark' => $headerLogoDarkPath,
     'footerLogo'     => $footerLogoPath,

@@ -23,7 +23,7 @@
 class Router
 {
     /** @return array{action:string, id:?string, namespace:string, query:string} */
-    public function resolve(string $requestUri, string $method): array
+    public function resolve(string $requestUri, string $method, string $startPage = 'start'): array
     {
         $path = parse_url($requestUri, PHP_URL_PATH) ?? '/';
         parse_str(parse_url($requestUri, PHP_URL_QUERY) ?? '', $queryParams);
@@ -75,7 +75,7 @@ class Router
             ];
         }
         // Decode UTF-8 URL segments before PageId normalizes their filenames.
-        $id = $path === '' ? 'start' : str_replace('/', ':', rawurldecode($path));
+        $id = $path === '' ? $startPage : str_replace('/', ':', rawurldecode($path));
 
         $action = match (true) {
             $do === 'mermaid-save' && $method === 'POST' => 'mermaid-save',

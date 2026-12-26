@@ -32,7 +32,16 @@ OIDC använder leverantörens exakta `sub`-värde, inte e-post eller visningsnam
 AD använder `samAccountName` i gemener. Inga konton skapas automatiskt, och inga
 grupper från leverantören importeras. Det lokala kontots ACL och ifAuth gäller.
 Koppla bara till ett befintligt konto som den externa användaren ska få tillgång till.
-Adminpanelen har samma befintliga åtkomstmodell: alla inloggade wikikonton når admin.
+
+### Behörighet till adminpanelen
+
+Endast det lokala kontots medlemskap i gruppen `admin` ger full åtkomst till
+`/admin/`. Det gäller även efter extern inloggning och när wikin är öppen
+för redigering. Övriga användare ser **Mitt konto** och kan endast ändra
+sitt eget lösenord och hantera sin egen MCP-nyckel där.
+
+Om ingen har administratörsbehörighet, följ [installationsguiden](GETTING_STARTED.md#3-skapa-ett-konto).
+En befintlig administratör kan tilldela gruppen under **Åtkomst → Användare**.
 
 Aktivera `auth_enabled` under **Webbplats** om autentisering ska krävas för
 redigering. Namespace-regler avgör vilka sidor som kräver inloggning för läsning.

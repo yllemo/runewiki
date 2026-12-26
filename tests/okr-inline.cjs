@@ -170,6 +170,8 @@ const base = process.argv[2];
         await create.getByText('Redigera artikeln').waitFor();
         await page.locator('#builtinList').getByText('Min årsrapport').waitFor();
         await page.goto(base+'/admin/');
+        const adminMenu = page.getByRole('button', {name: /Adminmeny/});
+        if (await adminMenu.isVisible()) await adminMenu.click();
         await page.locator('[data-tab=skills]').click();
         const row = page.locator('#skillAdmin article').filter({hasText:'Min årsrapport'});
 

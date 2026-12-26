@@ -68,10 +68,12 @@ $metadataSettings = $metadataSettings ?? Metadata::settings(dirname(__DIR__, 2))
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
                     <?= Helpers::e($strings['page_download_button']) ?>
                 </a>
+                <?php if ($searchEnabled ?? true): ?>
                 <a class="gbg-dropdown-item" href="<?= Helpers::e('/?do=search&q=' . urlencode($pageId->id())) ?>">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                     <?= Helpers::e($strings['page_search_similar']) ?>
                 </a>
+                <?php endif; ?>
                 <a class="gbg-dropdown-item" href="<?= Helpers::e($pageId->url() . '?do=metadata') ?>">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 12h2m3 0h3M8 16h2m3 0h3"/></svg>
                     Visa Metadata
@@ -101,8 +103,12 @@ $metadataSettings = $metadataSettings ?? Metadata::settings(dirname(__DIR__, 2))
     <?php if (!empty($tags)): ?>
     <div class="gbg-tags-row">
         <?php foreach ($tags as $tag): ?>
+            <?php if ($searchEnabled ?? true): ?>
             <a href="<?= Helpers::e('/?do=search&q=tag:' . urlencode(trim($tag))) ?>"
                class="gbg-tag" title="Visa alla sidor med taggen <?= Helpers::e(trim($tag)) ?>"><?= Helpers::e(trim($tag)) ?></a>
+            <?php else: ?>
+                <span class="gbg-tag"><?= Helpers::e(trim($tag)) ?></span>
+            <?php endif; ?>
         <?php endforeach; ?>
     </div>
     <?php endif; ?>

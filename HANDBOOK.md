@@ -240,7 +240,7 @@ vill, det är bara ett förslag på en första struktur.
   Sidornas HTML-cache används inte när inloggning eller grupp-ACL är
   aktiverad, eftersom automatiska länktitlar kan bero på läsrättigheter.
 - **Plugin-system** med hooks: `after_parse`, `page_view`, `before_save`, `after_save`
-- **Utbytbara teman** — kopiera `templates/default/`, byt `theme` i config
+- **Utbytbara teman** — kopiera `templates/default/` och välj temat under **Anpassning → Tema**
 - **Versionshistorik** — ögonblicksbilder vid sparning (aktiveras via config)
 - **CLI** för cache-tömning och sid-listning
 
@@ -557,25 +557,15 @@ Se [importguiden](readme-import.md) för gränser, återförsök och felsökning
 
 ## Inloggning och redigeringsrättigheter
 
-`auth_enabled` styr detta i `config/config.php` och är **aktiverat** i den
-här installationen, med ett standardkonto klart att logga in med:
+Skapa det första administratörskontot enligt [installationsguiden](GETTING_STARTED.md#3-skapa-ett-konto).
+Konton lagras lokalt och följer inte med Git. Ett konto med namnet
+`admin` måste precis som andra konton tillhöra gruppen `admin` för att
+få administrera wikin.
 
-> **Användarnamn:** `admin` · **Lösenord:** `admin123`
->
-> ⚠️ Kontot skapades utan CLI-åtkomst (se nedan) och ligger därför i
-> **klartext** i `data/users/users.php`. Logga in och byt lösenordet på
-> `/admin/` så snart du kan — det sparas då som en riktig bcrypt-hash.
-
-Sätt `auth_enabled: false` istället för en helt öppen wiki (alla kan läsa
-och redigera, ingen inloggning behövs, ACL nedan gör då ingenting).
-`require_login: true` i sidans frontmatter kräver ändå inloggning för just den
-sidan. Med `auth_enabled` satt till
-`true` gäller som grundregel: läsning är öppet för alla, men redigering/
-spara/radera/media-uppladdning kräver inloggning
-(`core/Auth.php::canEdit()`, tillämpas i `core/Wiki.php`). Ett försök att
-redigera utan att vara inloggad skickas till `/?do=login` och hamnar
-tillbaka där man kom ifrån efter lyckad inloggning. Man behöver inte logga
-in på nytt varje gång — se "Hur länge en inloggning håller sig" nedan.
+Med `auth_enabled` aktiverat krävs inloggning för redigering. Med öppen
+redigering kan du fortfarande kräva inloggning för enskilda sidor,
+namnrymder och bildhantering. Administratörsbehörighet kontrolleras
+oberoende av hur wikin är inställd för redigering.
 
 ### Finmaskig ACL per namespace och grupp
 
@@ -617,56 +607,33 @@ inloggad (`Auth::refreshSessionCookie()`), så aktiva konton loggas aldrig
 ut mitt i användningen — bara efter `session_lifetime_days` dagars total
 inaktivitet, eller om man loggar ut/rensar cookies för hand.
 
-### Adminpanel (/admin/) — ingen CLI-åtkomst krävs
+### Mitt konto och adminpanelen
 
-`admin/index.php` är en egen front controller (precis som `/chat/`), bara
-synlig när man är inloggad. Flikar (klientväxlade, ingen sidladdning):
+Öppna **… → Mitt konto** som vanlig användare eller **… → Adminpanel**
+som administratör. Båda går till `/admin/`. Knappen bredvid rubriken öppnar
+menyn. Välj en panel eller tryck Escape för att stänga den.
 
-- **Mitt lösenord** — byt eget lösenord, sparas alltid som en riktig
-  bcrypt-hash. Det här är den CLI-fria vägen ut ur klartextläget, t.ex. på
-  OpenShift eller annan hosting utan shell/PHP CLI-åtkomst: en vanlig
-  POST-request kör `password_hash()` i webbserverns egen PHP-process.
-- **Användare** — skapa/ta bort inloggningsanvändare (kan inte ta bort
-  sitt eget inloggade konto), samt bocka i vilka **grupper**
-  (`config/acl.php`) varje konto tillhör — se "Finmaskig ACL" ovan.
-- **Inloggning** — konfigurera OpenID Connect/OAuth 2.0 och lokalt AD.
-  Ange kontokopplingar och ditt lokala wikilösenord för att spara i
-  `config/auth.php`. Se [steg-för-steg-guiden](readme-auth.md).
-- **Min MCP-nyckel** — skapa/återkalla en personlig MCP-nyckel och slå på
-  diagnostikloggning vid behov. Se [MCP-guiden](readme-mcp.md).
-- **Metadata** — välj automatisk OKF-tidsstämpel, visning och Ctrl+Space-fält.
-- **Texter** — alla UI-texter (`Helpers::defaultStrings()`, grupperade i
-  fieldsets: header/sidfot, navigering, sidverktyg, AI Chat, sidindex,
-  inloggning, mitt konto) — skriver `config/strings.php`. Ett tomt fält
-  återställer den texten till standardvärdet; en egen knapp återställer allt.
-- **Webbplats** — sitenamn, `auth_enabled`, `session_lifetime_days`,
-  export/import av `/content` som .zip, samt **tre logotyp-uppladdningar**
-  (`.svg`/`.png`, max 2 MB var): header (ljust läge), header (mörkt läge)
-  och footer — laddas upp till
-  `images/logos/custom-<header|header-dark|footer>-logo.<ext>`
-  och pekas ut i `config.php`:s `header_logo`/`header_logo_dark`/`footer_logo`
-  (`Återställ`-knapp går tillbaka till standardloggan, eller till "samma
-  som ljust läge" för header-varianten i mörkt läge). Sitenamn/`auth_enabled`
-  skrivs via riktad textersättning i `config/config.php` (bevarar filens
-  kommentarer, skriver INTE om hela filen).
+Alla inloggade kan byta sitt eget lösenord och skapa, ersätta eller
+återkalla sin egen [MCP-nyckel](readme-mcp.md). Endast gruppen `admin`
+kan ändra MCP-loggningen och använda följande grupper i menyn.
 
-Panelen kräver bara att man är inloggad (`Auth::currentUser()`), oavsett
-`auth_enabled` — annars vore den låst ute om man behövde slå på
-inställningen härifrån första gången. Panelen är inte ACL-begränsad: vem
-som helst som är inloggad kommer åt hela `/admin/`, oavsett gruppmedlemskap.
+| Grupp | Paneler och funktioner |
+|---|---|
+| Innehåll | **Content-filer** för rå Markdown, **Metadata** för fält och tidsstämplar samt **Bilder** för storleksgräns, filformat och inloggningskrav. |
+| Verktyg | **Skills** för instruktioner och **OKR** för mål och uppföljning. |
+| Åtkomst | **Användare** för konton och grupper. **Inloggning** för skyddade namnrymder, OIDC och AD. |
+| Inställningar | **Allmänt** för startsida, HTML-språk, tidszon, sökning, cache och antal tidigare versioner. **Webbplats** för namn, logotyper, länkar, inloggningskrav, sessionstid, historik och ZIP-import eller export. **Lagring** för lokal mapp eller Git. |
+| Anpassning | **Tema** för webbplatsens utseende, **Plugins** för aktivering och **Texter** för gränssnittet. |
 
-Har du shell-åtkomst går samma sak (och underhåll i övrigt) att göra via
-CLI:t istället — se `## CLI` nedan.
+Teman och plugins installeras på servern. Menyn visar tillgängliga val
+från `templates/` och `plugins/`. Se [konfigurationsfilerna för respektive panel](README.md#inställningar-i-adminpanelen).
+Den personliga växlingen mellan ljust och mörkt läge påverkar bara den egna webbläsaren.
 
 Kontona sparas i `data/users/users.php` (blockerad för direktåtkomst av
 `.htaccess`) som `'användarnamn' => ['password' => ..., 'groups' => [...]]`.
-Lösenordet är antingen en bcrypt-hash (`$2y$...`, från `password_hash()`)
-eller klartext som en snabb startpunkt utan CLI/adminpanel (t.ex. det
-första kontot på en helt ny installation: skapa filen för hand med ett
-klartextlösenord, logga in, byt det direkt på `/admin/`). Äldre installationer
-kan fortfarande ha kontona som en ren `'användarnamn' => lösenord`-sträng
-(utan `groups`) — läses in precis som förut och tolkas som gruppen `editor`
-tills du sätter egna grupper. Rör aldrig hasharna för hand.
+Äldre konton utan gruppfält behandlas som `editor`. Om ett äldre konto
+har lösenord i klartext, byt det under **Mitt konto → Lösenord** så att
+det sparas som en hash.
 
 ## CLI
 
@@ -778,11 +745,8 @@ editorsparning visar ett fel och behåller den inskrivna texten.
 
 ## Kända begränsningar
 
-- **Adminpanelen är inte ACL-begränsad** — grupper (`config/acl.php`) styr
-  bara läs-/redigeringsrätt till wikisidor och media per namespace; vem som
-  helst som är inloggad kommer åt hela `/admin/` (användare, texter,
-  webbplatsinställningar, export). En helt ny installation
-  (`config.example.php`) har `auth_enabled` avstängd som standard.
+- **Administration** kräver gruppen `admin` även när redigering är öppen.
+  Rätt att redigera en namnrymd ger ingen åtkomst till adminpanelens filhantering.
 - **Mediaöversiktens uppladdningsknapp** i den samlade `/images`-vyn laddar
   alltid upp till ROTEN, oavsett vilka enskilda namespaces som visas —
   borttagningsknappen per fil respekterar däremot rätt namespace.

@@ -12,6 +12,16 @@ class Media
     {
     }
 
+    public function requiresLogin(): bool
+    {
+        return !empty($this->config['require_auth_to_upload']);
+    }
+
+    public function allowedExtensions(): array
+    {
+        return $this->config['allowed_extensions'] ?? [];
+    }
+
     /** Läsbara felmeddelanden för PHPs UPLOAD_ERR_*-koder, se upload(). */
     private const UPLOAD_ERROR_MESSAGES = [
         UPLOAD_ERR_INI_SIZE   => 'Filen är större än vad servern tillåter (upload_max_filesize i php.ini)',
@@ -52,7 +62,7 @@ class Media
 
         $filename = Helpers::sanitizeFilename($file['name'] ?? 'fil');
         $ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
-        $allowed = $this->config['allowed_extensions'] ?? [];
+        $allowed = $this->allowedExtensions();
         if ($allowed && !in_array($ext, $allowed, true)) {
             throw new RuntimeException('Filtypen ".' . $ext . '" är inte tillåten');
         }

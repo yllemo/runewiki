@@ -84,7 +84,77 @@ PHP);
     check((bool) preg_match('/name="csrf_token" value="([^"]+)"/', $page['body'], $m), 'Admin CSRF token');
     $csrf = $m[1];
     $svgHeaders = ['Cookie: ' . $cookie, 'Content-Type: application/x-www-form-urlencoded'];
+    preg_match_all('/class="gbg-admin-panel" data-panel="([^"]+)"/', $page['body'], $panels);
+    check($panels[1] === ['konto', 'mcp'], 'Only personal panels are rendered for editors');
+    foreach (['save_mcp_logging', 'save_user_groups', 'save_settings', 'save_external_auth', 'save_admin_settings',
+        'create_user', 'delete_user', 'save_metadata', 'save_restricted_namespaces', 'save_strings', 'reset_strings',
+        'save_links', 'import_content', 'upload_logo', 'reset_logo', 'save_storage', 'server_skill', 'unknown'] as $action) {
+        check(!str_contains($page['body'], 'value="' . $action . '"'), "No $action form for editors");
+        $blocked = request($base . '/admin/', 'POST', $svgHeaders, http_build_query([
+            'action'=>$action, 'active_tab'=>'mcp', 'csrf_token'=>$csrf, 'username'=>'alice', 'groups'=>['admin'],
+        ]));
+        check($blocked['status'] === 403, "Editor cannot use $action with valid CSRF and a personal tab");
+    }
+    foreach (['tab=anvandare', 'tab=grund', 'tab=okr&new_okr=goal', 'do=export_content'] as $query) {
+        check(request($base . '/admin/?' . $query, 'GET', $svgHeaders)['status'] === 403, "Restricted $query");
+    }
+    foreach (['content_files', 'import_api'] as $endpoint) {
+        check(request($base . '/admin/?do=' . $endpoint, 'POST', $svgHeaders,
+            http_build_query(['csrf_token'=>$csrf, 'action'=>'change_password', 'operation'=>'list']))['status'] === 403,
+            "Restricted $endpoint");
+    }
+    check(!in_array('admin', $auth->groupsFor('alice'), true), 'Editor cannot grant herself admin');
+    echo "PASS: personal panels only, admin actions, exports and file APIs restricted\n";
+    if (in_array('--settings-only', $argv, true)) {
+        request($base . '/admin/', 'POST', $svgHeaders, http_build_query([
+            'action'=>'change_password', 'csrf_token'=>$csrf, 'username'=>'bob', 'current_password'=>'test-password',
+            'new_password'=>'changed-password', 'new_password_confirm'=>'changed-password',
+        ]));
+        check($auth->verifyPassword('alice', 'changed-password') && $auth->verifyPassword('bob', 'other-password'),
+            'Editor changes only own password');
+        $save = fn($tab, $fields) => request($base . '/admin/', 'POST', $svgHeaders,
+            http_build_query($fields + ['action'=>'save_admin_settings', 'active_tab'=>$tab, 'csrf_token'=>$csrf]));
+        check(str_contains($save('plugins', [])['body'], 'Gruppen admin krävs'), 'Editor cannot configure plugins');
+        $auth->setUserGroups('alice', ['admin']);
+        copyTree($fixture . '/templates/default', $fixture . '/templates/test-theme');
+        copy($repo . '/config/plugins.php', $fixture . '/config/plugins.php');
+        copy($repo . '/config/media.php', $fixture . '/config/media.php');
+        $menu = request($base . '/admin/?tab=tema', 'GET', $svgHeaders)['body'];
+        check(str_contains($menu, 'value="test-theme"') && str_contains($menu, 'value="example-plugin"'), 'Installed themes and plugins');
+        check($save('tema', ['theme'=>'../admin'])['status'] !== 303, 'Reject invalid theme');
+        check($save('tema', ['theme'=>'test-theme', 'csrf_token'=>'wrong'])['status'] !== 303, 'Check CSRF');
+        check($save('tema', ['theme'=>'test-theme'])['status'] === 303, 'Save theme');
+        check(str_contains(request($base . '/')['body'], '/templates/test-theme/'), 'Theme applied');
+        check($save('plugins', ['plugins'=>['missing']])['status'] !== 303, 'Reject unknown plugin');
+        check($save('plugins', ['plugins'=>['example-plugin']])['status'] === 303, 'Save plugins');
+        $plugins = require $fixture . '/config/plugins.php';
+        check(!$plugins['redirect']['enabled'] && $plugins['example-plugin']['enabled']
+            && $plugins['example-plugin']['options']['date_format'] === 'Y-m-d', 'Preserve plugin options');
+        check(request($base . '/redirect-test')['status'] === 200, 'Disabled plugin no longer runs');
+        file_put_contents($fixture . '/content/home.md', '# New homepage');
+        $general = ['language'=>'en', 'timezone'=>'UTC', 'start_page'=>'home', 'history_max_versions'=>'15'];
+        check($save('grund', ['start_page'=>'missing'] + $general)['status'] !== 303, 'Reject missing homepage');
+        check($save('grund', $general)['status'] === 303, 'Save basic settings');
+        $home = request($base . '/')['body'];
+        check(str_contains($home, 'New homepage') && str_contains($home, 'lang="en"')
+            && !str_contains($home, 'data-dropdown="search"'), 'Render configured homepage');
+        check(request($base . '/?do=search&q=home')['status'] === 404, 'Search disabled');
+        $image = ['max_upload_size_mb'=>'12', 'allowed_extensions'=>['png','jpg'], 'require_auth_to_upload'=>'on'];
+        check($save('bilder', ['allowed_extensions'=>['php']] + $image)['status'] !== 303, 'Reject invalid format');
+        check($save('bilder', $image)['status'] === 303, 'Save image settings');
+        check($save('bilder', $image)['status'] === 303, 'Re-save image settings');
+        $media = require $fixture . '/config/media.php';
+        check($media['max_upload_size_mb'] === 12 && $media['allowed_extensions'] === ['png','jpg']
+            && $media['require_auth_to_upload'], 'Media preferences');
+        check(str_contains(request($base . '/images', 'GET', $svgHeaders)['body'], 'accept=".png,.jpg"'), 'Available formats');
+        file_put_contents($fixture . '/config/config.php', '<?php return ["auth_enabled" => false];');
+        check(!str_contains(request($base . '/images')['body'], 'name="upload"'), 'Anonymous upload hidden');
+        check(request($base . '/images?do=upload', 'POST', ['Accept: application/json'])['status'] === 401, 'Anonymous upload blocked');
+        echo "PASS: admin settings\n";
+        return;
+    }
     if (in_array('--okr-only', $argv, true)) {
+        $auth->setUserGroups('alice', ['admin']);
         file_put_contents($fixture . '/content/brief.md', "---\nskill:\n  enabled: true\n  description: Veckans beslut\n  include: [start]\n---\n# Veckorapport\nSammanfatta besluten.");
         $apiHeaders = ['Authorization: Bearer ' . $bobKey];
         check(request($base.'/api/skills')['status'] === 401, 'Skills API requires key');
@@ -183,7 +253,8 @@ PHP);
         file_put_contents($fixture.'/skills/demo/SKILL.md',$package);
         $serverPost = ['action'=>'server_skill','slug'=>'demo','revision'=>hash('sha256','1'.$package),'csrf_token'=>$csrf];
         $changePackage = fn(array $fields) => request($base.'/admin/?tab=skills','POST',$svgHeaders,http_build_query($fields));
-        check($changePackage($serverPost)['status']!==303,'Only administrators may edit installed skills');
+        $auth->setUserGroups('alice', ['editor']);
+        check($changePackage($serverPost)['status']===403,'Only administrators may edit installed skills');
         $auth->setUserGroups('alice',['admin']);
         check($changePackage($serverPost)['status']===303,'Disable installed skill');
         check(!str_contains(request($base.'/chat/?action=get-skill&skill=demo')['body'],'Original'),'Disabled server skill blocked');
@@ -261,7 +332,6 @@ PHP);
     }
     $saveStorage(['storage'=>'folder']);
     check(file_get_contents($gitFile) === '[]', 'Return to folder storage');
-    $auth->setUserGroups('alice', ['editor']);
     echo "PASS: Git settings, permissions, CSRF, password, GitLab, GitHub and folder storage\n";
     $fileApi = $base . '/admin/?do=content_files';
     check(request($fileApi, 'POST', ['Content-Type: application/x-www-form-urlencoded'], 'operation=list')['status'] === 302, 'Content files require login');
@@ -476,6 +546,7 @@ PHP);
         check(!is_file($fixture . $uploadPath . $rejectedName), 'Rejected upload writes no file');
     }
     echo "PASS: editor namespace, real multipart uploads, exact folders, image URLs and CSRF\n";
+    $auth->setUserGroups('alice', ['editor']);
     $post = ['action' => 'create_mcp_key', 'active_tab' => 'mcp', 'mcp_days' => '30', 'mcp_password' => 'test-password', 'username' => 'bob'];
     $formHeaders = ['Cookie: ' . $cookie, 'Content-Type: application/x-www-form-urlencoded'];
     request($base . '/admin/', 'POST', $formHeaders, http_build_query($post));
@@ -509,6 +580,7 @@ PHP);
     check(request($base . '/mcp/', 'POST', [...$headers, 'Authorization: Bearer ' . $scopedKey], $body)['status'] === 401, 'Admin revoke works');
     check(request($base . '/mcp/')['status'] === 405, 'GET not supported');
     check(!is_file($fixture . '/mcp/log.txt'), 'MCP logging off by default');
+    $auth->setUserGroups('alice', ['admin']);
     $loggingPost = ['action' => 'save_mcp_logging', 'active_tab' => 'mcp', 'mcp_log_requests' => '1'];
     request($base . '/admin/', 'POST', $formHeaders, http_build_query($loggingPost));
     check(!is_file($fixture . '/config/mcp.php'), 'Logging settings require CSRF');

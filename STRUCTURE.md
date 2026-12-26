@@ -440,46 +440,42 @@ bara ge "sidan finns inte" (routas som sid-ID:n) när wikin körs lokalt.
 
 ## Inloggning (/?do=login) och adminpanel (/admin)
 
-`core/Auth.php` är filbaserad — inga externa beroenden. Ett konto i
-`data/users/users.php` är `'användarnamn' => lösenord`, där lösenordet
-antingen är en bcrypt-hash (från `password_hash()`, känns igen på
-`$2a$`/`$2b$`/`$2y$`-prefixet, se `Auth::isHashed()`) eller klartext.
-Klartext stöds medvetet som en snabb startpunkt utan CLI/adminpanel (t.ex.
-det allra första kontot på en helt ny installation) — `Auth::verify()`
-väljer `password_verify()` eller en tidssäker `hash_equals()`-jämförelse
-beroende på vad som är lagrat.
+Konton finns lokalt i `data/users/users.php`. Varje konto har ett lösenord
+och en lista med grupper. `Auth::groupsFor()` tolkar äldre poster utan
+gruppfält som `editor`. En uttryckligen tom grupplista förblir tom.
+Se [installationsguiden](GETTING_STARTED.md#3-skapa-ett-konto) för första administratören.
 
-`Auth::canEdit()` är binärt: `!$enabled || currentUser() !== null`. Den
-tillämpas i toppen av `Wiki::handleEdit/Save/Delete/MediaUpload` — vid
-avslag anropas `Wiki::requireLogin($returnTo)`, som redirectar till
-`/?do=login&redirect_to=<returTo>`. `handleLogin()` (GET visar formulär,
-POST verifierar) och `handleLogout()` (POST + CSRF) hanteras av
-`Wiki::run()`s dispatch; `Router::resolve()` känner igen `do=login`/
-`do=logout` globalt, oavsett sid-sökväg (som `do=search`).
+`Wiki::canEditNamespace()` avgör redigeringsrätten för wikisidor.
+`Wiki::canManageMedia()` kontrollerar dessutom om bildhantering kräver
+inloggning. Dessa rättigheter ger ingen administratörsbehörighet.
 
-**`admin/index.php`** är en egen front controller (se Routing ovan) som
-återanvänder wikins vanliga `layout.php` istället för en egen HTML-skal —
-den är bara en skrollande innehållssida, till skillnad från `/chat`s
-fullhöjds-app-skal. Gate:as på `Auth::currentUser() !== null` (INTE
-`canEdit()`/`auth_enabled`), så en administratör kan slå på `auth_enabled`
-härifrån första gången utan att redan ha den påslagen.
+`admin/index.php` kontrollerar sessionen, att kontot finns och om det
+tillhör gruppen `admin` innan filhantering, import eller export körs.
+För övriga konton renderas bara `konto` och `mcp`. Endast
+`change_password`, `create_mcp_key` och `revoke_mcp_key` tillåts vid POST.
+Kontot hämtas från sessionen. En otillåten begäran från ett inloggat
+konto får HTTP 403 även om formuläret har en giltig CSRF-token.
 
-**Flikar** (fyra `<div data-panel>`, klient-JS togglar `[hidden]` — se
-`<script>` längst ner i filen). Servern renderar rätt flik synlig direkt
-(progressive enhancement, fungerar utan JS också): varje formulär har ett
-dolt `active_tab`-fält som ekas tillbaka i `$_POST` och styr vilken flik
-som är synlig efter ett POST-svar (`$activeTab` i toppen av filen).
-Funktioner (alla POST + CSRF, ett `action`-fält per formulär):
+Menyn byggs från `$adminMenu`. Fältet `active_tab` väljer vilken panel som visas
+efter en formulärpost. Servern kontrollerar behörigheten separat.
+`admin/settings.php` visar Allmänt, Tema, Plugins och Bilder.
+`core/AdminSettings.php` validerar valen, uppdaterar berörda värden i
+PHP-konfigurationen och bevarar pluginernas laddningsordning och options.
+
+Några vanliga formuläråtgärder i adminpanelen
 
 | Flik | `action` | Gör |
 |---|---|---|
 | Mitt lösenord | `change_password` | `Auth::changeOwnPassword()` — verifierar nuvarande lösenord, sparar det nya som bcrypt-hash |
+| MCP-nyckel | `create_mcp_key` / `revoke_mcp_key` | Skapar, ersätter eller återkallar den egna nyckeln |
+| MCP-inställningar | `save_mcp_logging` | Aktiverar eller stänger av loggning för hela wikin. Kräver gruppen `admin`. |
+| Användare | `save_user_groups` | Uppdaterar kontots grupplista |
 | Användare | `create_user` | `Auth::setPassword()` — skapar eller skriver över, sparar alltid som hash |
 | Användare | `delete_user` | `Auth::deleteUser()` — vägrar ta bort det egna inloggade kontot |
 | Texter | `save_strings` | Ett textfält per nyckel i `Helpers::defaultStrings()` (grupperade via `stringGroups()`); `saveStringOverrides()` skriver om `config/strings.php` HELT (till skillnad från `patchConfigValue()`), men bara med de nycklar vars värde skiljer sig från standard — tomt fält = "använd standard" |
 | Texter | `reset_strings` | `saveStringOverrides($path, [])` — töm hela override-filen |
 | Webbplats | `save_settings` | `patchConfigValue()` för webbplatsinställningar i `config/config.php`, inklusive `colab_require_login` (visning) och `colab_feedback_require_login` (kommentarer/svar). Bevarar filens kommentarer/formatering. |
-| Webbplats | `upload_logo` / `reset_logo` | Tre `logo_type`-värden: `header`, `header-dark`, `footer` (`logoTypeConfig()`). Validerar `.svg`/`.png` ≤ 2 MB, sparar som `templates/<tema>/assets/img/custom-<header\|header-dark\|footer>-logo.<ext>` (`removeExistingLogo()` städar bort en ev. tidigare uppladdning av andra filändelsen först), `patchConfigValue()` pekar om `'header_logo'`/`'header_logo_dark'`/`'footer_logo'` i `config.php`. `reset_logo` tar bort filen och pekar tillbaka på standardvärdet (`'img/logo.svg'` för header/footer, tom sträng — "ingen egen, visa header_logo" — för header-dark) |
+| Webbplats | `upload_logo` / `reset_logo` | Hanterar logotyper och favicon under `images/logos/` samt sökvägar i `config/config.php`. |
 
 `bin/cli.php`s `create-user`/`delete-user`/`list-users` delegerar till
 samma `Auth`-metoder (`setPassword()`/`deleteUser()`/`listUsernames()`/
@@ -526,7 +522,7 @@ php bin/git-sync.php                 # Kör en synkomgång i Git-läge
 | Funktion | Status |
 |----------|--------|
 | Auth kopplad till edit-flödet | Implementerat; lokal inloggning, OIDC och AD. Externa metoder måste konfigureras och aktiveras. |
-| Roll-/gruppbaserad ACL per namespace | Implementerat via config/acl.php och namespace-regler public/login/private. Adminpanelen har separat, befintlig inloggningskontroll utan gruppkrav. |
+| Roll-/gruppbaserad ACL per namespace | Implementerat via config/acl.php och namespace-regler public/login/private. Administration kräver gruppen `admin`. Alla inloggade når sina egna kontoinställningar. |
 | ZIP-import/export | Admin → Webbplats; delad uppladdning och import i omgångar med paus/fortsätt. Befintliga filer bevaras. |
 | Redirect-plugin | Aktiveras i config/plugins.php; YAML-fältet redirect anger målet. Redigeringsläget påverkas inte. |
 | Sökindex | Filgenomsökning räcker för mindre wikis |
@@ -561,8 +557,8 @@ Båda vyernas responsiva layout finns i standardtemats `assets/css/style.css`.
 
 ## Admin: Content-filer
 
-`admin/index.php?do=content_files` går genom adminpanelens vanliga sessions-
-och användarkontroll innan `admin/content-files-api.php` körs. Alla anrop
+`admin/index.php?do=content_files` går genom kontroll av session, användare
+och medlemskap i gruppen `admin` innan `admin/content-files-api.php` körs. Alla anrop
 kräver POST och CSRF, inklusive listning/läsning. `ContentFiles` begränsar
 sökvägar, filtyp, textformat och filstorlek, kontrollerar namespace-rättigheter,
 avvisar symlänkar och kolliderande mål, samt kontrollerar SHA-256-version vid

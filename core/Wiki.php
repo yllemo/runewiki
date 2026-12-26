@@ -35,6 +35,7 @@ class Wiki
     {
         $this->root   = rtrim($rootDir, '/');
         $this->config = $config;
+        if (isset($config['timezone'])) date_default_timezone_set($config['timezone']);
 
         $contentDir   = $this->root . '/content';
         $mediaDir     = $this->root . '/' . ($config['media_dir'] ?? 'images');
@@ -85,7 +86,11 @@ class Wiki
     {
         header('Cache-Control: private, no-store');
         $router  = new Router();
-        $intent  = $router->resolve($_SERVER['REQUEST_URI'] ?? '/', $_SERVER['REQUEST_METHOD'] ?? 'GET');
+        $intent  = $router->resolve($_SERVER['REQUEST_URI'] ?? '/', $_SERVER['REQUEST_METHOD'] ?? 'GET', $this->config['start_page'] ?? 'start');
+        if ($intent['action'] === 'search' && !($this->config['search_enabled'] ?? true)) {
+            http_response_code(404);
+            return;
+        }
         if ($intent['id'] !== null && !$this->canReadPage(new PageId($intent['id']))) {
             echo $this->accessDenied((new PageId($intent['id']))->namespace(), $_SERVER['REQUEST_URI'] ?? '/');
             return;
@@ -250,6 +255,7 @@ class Wiki
 
         return array_merge([
             'siteName'  => $this->config['site_name'] ?? 'RuneWiki',
+            'searchEnabled' => $this->config['search_enabled'] ?? true,
             'lang'      => $this->config['language'] ?? 'sv',
             'menu'      => $this->menuFor($id->namespace()),
             'strings'   => $this->strings,
@@ -265,6 +271,7 @@ class Wiki
             // Styr login/logout-UI:t i header.php — se Auth::canEdit().
             'authEnabled' => $this->auth->isEnabled(),
             'currentUser' => $this->auth->currentUser(),
+            'isAdmin' => in_array('admin', $this->auth->currentUserGroups(), true),
         ], $extra);
     }
 
@@ -359,6 +366,7 @@ class Wiki
         ));
 
         $renderedPage = $this->templates->render('page', [
+            'searchEnabled' => $this->config['search_enabled'] ?? true,
             'canDelete' => $this->canEditNamespace($id->namespace()),
             'metadata' => $page['meta'],
             'canViewColab' => empty($this->config['colab_require_login']) || $authenticated,
@@ -1219,7 +1227,7 @@ class Wiki
         $isAjax = ($_POST['ajax'] ?? '') === '1'
             || str_contains($_SERVER['HTTP_ACCEPT'] ?? '', 'application/json');
 
-        if (!$this->canEditNamespace($namespace)) {
+        if (!$this->canManageMedia($namespace)) {
             if ($isAjax) {
                 return $this->jsonResponse(['ok' => false, 'error' => 'Inte inloggad eller saknar behörighet till namespacet.'], 401);
             }
@@ -1272,9 +1280,15 @@ class Wiki
         }
     }
 
+    private function canManageMedia(string $namespace): bool
+    {
+        return (!$this->media->requiresLogin() || $this->auth->currentUser() !== null)
+            && $this->canEditNamespace($namespace);
+    }
+
     private function handleMediaDelete(string $namespace): string
     {
-        if (!$this->canEditNamespace($namespace)) {
+        if (!$this->canManageMedia($namespace)) {
             http_response_code(403);
             return $this->handleMediaList($namespace, 'Fel: Du måste vara inloggad, med rätt behörighet, för att ta bort bilder.');
         }
@@ -1386,13 +1400,14 @@ class Wiki
         // namespaces kan höra till olika grupper/acl-lägen). Borttagnings-
         // knappen per rad använder den här kartan; uppladdningsformuläret
         // (alltid till $namespace, roten i den globala vyn) använder $canUpload.
-        $canEditByNamespace = array_combine(array_keys($groupedFiles), array_map(fn ($ns) => $this->canEditNamespace($ns), array_keys($groupedFiles)));
+        $canEditByNamespace = array_combine(array_keys($groupedFiles), array_map(fn ($ns) => $this->canManageMedia($ns), array_keys($groupedFiles)));
 
         $listHtml = $this->templates->render('media', [
             'assetUrl'      => fn ($p) => $this->templates->assetUrl($p),
             'namespace'     => $namespace,
             'groupedFiles'  => $groupedFiles,
-            'canUpload'     => $this->canEditNamespace($namespace),
+            'canUpload'     => $this->canManageMedia($namespace),
+            'formats'       => $this->media->allowedExtensions(),
             'canEditByNamespace' => $canEditByNamespace,
             'strings'       => $this->strings,
             'uploadMessage' => $uploadMessage,

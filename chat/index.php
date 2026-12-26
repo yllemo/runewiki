@@ -511,6 +511,7 @@ $strings = Helpers::resolveStrings($root, $siteName);
 // view='chat' (inte 'page'/'missing') gör att header.php automatiskt döljer
 // "Redigera"-länken och brödsmulorna — de hör bara hemma på riktiga sidvyer.
 $headerHtml = $templates->render('header', [
+    'searchEnabled' => $config['search_enabled'] ?? true,
     'siteName'    => $siteName,
     'lang'        => $lang,
     'menu'        => $menu,
@@ -520,10 +521,12 @@ $headerHtml = $templates->render('header', [
     'view'        => 'chat',
     'authEnabled' => $auth->isEnabled(),
     'currentUser' => $auth->currentUser(),
+    'isAdmin' => in_array('admin', $auth->currentUserGroups(), true),
     'headerLogo'     => $config['header_logo'] ?? 'img/logo.svg',
     'headerLogoDark' => $config['header_logo_dark'] ?? '',
 ]);
 $footerHtml = $templates->render('footer', [
+    'searchEnabled' => $config['search_enabled'] ?? true,
     'siteName'   => $siteName,
     'strings'    => $strings,
     'assetUrl'   => $assetUrl,

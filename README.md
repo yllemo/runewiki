@@ -82,6 +82,44 @@ ZIP, SVG och externa inloggningsmetoder kräver ytterligare PHP-tillägg.
 [Installationsguiden](GETTING_STARTED.md) beskriver kraven, första kontot
 och driftsättning med Apache.
 
+## Inställningar i adminpanelen
+
+Inloggade användare når **Mitt konto** på `/admin/`. Där kan de byta
+sitt eget lösenord och skapa, ersätta eller återkalla sin egen MCP-nyckel.
+Enbart medlemmar i gruppen `admin` får tillgång till övriga paneler,
+användarhantering, MCP-loggning, filhantering, import och export.
+Det gäller även när wikin är öppen för redigering. Kontonamnet i sig
+ger ingen gruppbehörighet.
+
+Öppna menyknappen bredvid rubriken för att byta panel. Den visar det
+aktiva valet och stängs när du väljer en panel eller trycker Escape.
+Första gången behöver du [ge ett lokalt konto gruppen admin](GETTING_STARTED.md#3-skapa-ett-konto).
+Befintliga konton behåller sina grupper efter en uppdatering.
+
+| Menyval | Inställningar | Fil |
+|---|---|---|
+| Inställningar → Allmänt | Startsida, HTML-språk, tidszon, sökning, cache och antal tidigare versioner | `config/config.php` |
+| Inställningar → Webbplats | Namn, logotyper, länkar, historik, inloggningskrav och sessionstid | `config/config.php` |
+| Åtkomst → Inloggning | Extern inloggning och skyddade namnrymder | `config/auth.php`, `config/namespaces.php` |
+| Innehåll → Metadata | Synliga fält, tidsstämpel och förslag i editorn | `config/metadata.php` |
+| Anpassning → Texter | Gränssnittets texter | `config/strings.php` |
+| Anpassning → Tema | Aktivt tema från `templates/` | `config/config.php` |
+| Anpassning → Plugins | Aktivera eller stäng av installerade plugins | `config/plugins.php` |
+| Innehåll → Bilder | Storleksgräns, filformat och inloggning för uppladdning och borttagning | `config/media.php` |
+
+Installera teman och plugins på servern från en betrodd källa. Ett tema
+behöver minst `layout.php` och `page.php` för att visas i menyn. Kopiera
+hela `templates/default/` när du bygger ett nytt tema så att alla vyer finns.
+Ett plugin har en egen mapp med `plugin.php`. När du växlar ett plugin
+bevaras dess inställningar och plats i laddningsordningen.
+
+Startsidan gäller adressen `/`. Egna menylänkar i `content/_topbar.md`
+behåller sina mål. Serverns URL-omskrivning och sökväg för media
+hanteras vid driftsättning.
+
+Kör `php tests/mcp-http.php --settings-only` för att testa panelerna
+mot en tillfällig kopia av wikin.
+
 ## Git som lagring för sidor och media
 
 Lokal mapp är standard. Under **Admin → Lagring** kan du aktivera
@@ -172,7 +210,7 @@ innehåller **Button – länkknapp**. [Syntax och färger](HANDBOOK.md#länkkna
 
 ### Ljust och mörkt tema
 
-Båda teman har samma blå huvudmeny. Mörkt tema kombinerar svarta och grå
+I standardtemat kan varje besökare växla mellan ljust och mörkt läge utan att byta webbplatsens tema. Båda lägena har samma blå huvudmeny. Mörkt tema kombinerar svarta och grå
 ytor med ljus text och blå länkar. Länkar ärver textens vikt och har
 samma understrykning vid hovring som i ljust tema. Palettens
 textkontrast, knappar och kontrollkanter har automatiska kontrasttester;

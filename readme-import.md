@@ -1,7 +1,7 @@
 # Exportera, importera och flytta innehåll
 
 Funktionen finns under **Admin → Webbplats → Exportera och importera innehåll**.
-Du måste vara inloggad. PHP-tillägget **zip** krävs på båda installationerna.
+Du behöver tillhöra gruppen `admin` på båda installationerna. PHP-tillägget **zip** krävs på båda installationerna.
 
 ## Exportera
 
@@ -26,7 +26,7 @@ nedladdning. Förvara den med samma åtkomstskydd som originalinnehållet.
 
 ## Importera på den nya installationen
 
-1. Installera RuneWiki och skapa ett lokalt konto som kan öppna adminpanelen.
+1. Installera RuneWiki och [skapa ett administratörskonto](GETTING_STARTED.md#3-skapa-ett-konto).
 2. Kontrollera att PHP kan skriva till `content/` och `data/cache/`.
 3. Öppna **Admin → Webbplats → Importera en wikiexport**.
 4. Välj ZIP-filen och klicka **Importera .zip**. Behåll sidan öppen.

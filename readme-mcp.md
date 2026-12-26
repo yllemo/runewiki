@@ -18,7 +18,7 @@ Ingen databas, Node-process eller separat tjänst behövs.
 
 ### Felsökningslogg
 
-Under **Admin → Min MCP-nyckel → MCP-inställningar** kan du aktivera
+Endast gruppen `admin` kan under **Mitt konto → MCP-nyckel → MCP-inställningar** aktivera
 **Logga MCP-anrop**. Inställningen `log_requests` sparas i `config/mcp.php`
 och är av som standard. Varje anrop, även misslyckad autentisering, skrivs
 som en JSON-rad i `/mcp/log.txt`: UTC-tid, HTTP-metod, MCP-metod, verktygsnamn,
@@ -32,7 +32,7 @@ stäng av felsökningsloggningen när du är klar. Befintlig logg behålls när 
 
 ### Skapa en nyckel
 
-1. Logga in på wikin och öppna **Admin → Min MCP-nyckel**.
+1. Logga in på wikin och öppna **Mitt konto → MCP-nyckel** på `/admin/`. Alla inloggade kan hantera sin egen nyckel.
 2. Ange ditt nuvarande lösenord och välj 30, 90 eller 365 dagars giltighet.
 3. Markera **Tillåt … ifAuth** om klienten också ska få läsa sådant innehåll.
    Rutan är avmarkerad från början.

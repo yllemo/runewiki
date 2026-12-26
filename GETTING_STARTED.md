@@ -43,12 +43,19 @@ PHP:s inbyggda server används här för lokal utveckling.
 
 ```bash
 php bin/cli.php create-user mittnamn
+php bin/cli.php set-groups mittnamn editor,admin
 ```
 
-Ange och bekräfta lösenordet. Logga in via `/?do=login` och öppna `/admin/`.
-Adminpanelen kräver alltid en inloggad användare, även på en öppet redigerbar wiki.
+Ange och bekräfta lösenordet när det första kommandot frågar. Det andra
+kommandot ger ditt första konto administratörsbehörighet. För ett befintligt
+konto kan du kontrollera grupperna med `php bin/cli.php list-users`.
+`set-groups` ersätter hela grupplistan, så ta med de grupper du vill behålla.
 
-Välj under admin om redigering ska kräva inloggning. Om du använder grupper
+Logga in via `/?do=login` och öppna `/admin/`. Under **Åtkomst → Användare**
+kan du skapa fler konton och tilldela grupper. Konton utan gruppen
+`admin` ser bara **Mitt konto**, där de hanterar lösenord och MCP-nyckel.
+
+Under **Inställningar → Webbplats** väljer du om redigering ska kräva inloggning. Om du använder grupper
 behöver kontot också rätt namespace-behörigheter. Se [inloggning och ACL](readme-auth.md)
 och [handboken](HANDBOOK.md#inloggning-och-redigeringsrättigheter).
 
